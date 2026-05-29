@@ -14,10 +14,11 @@ public class ModLanguageProvider extends LanguageProvider {
 
     @Override
     protected void addTranslations() {
-        add("itemGroup.create_nuclear_power.example_tab", "Example Mod");
+        add("itemGroup.create_nuclear_power.example_tab", "Create Nuclear Power");
 
         addBlock(ModBlocks.EXAMPLE_ORE,   "Example Ore");
         addBlock(ModBlocks.EXAMPLE_BLOCK, "Example Block");
+        addBlock(ModBlocks.NUCLEAR_FLUID_TANK, "Nuclear Fluid Tank");
 
         addItem(ModItems.EXAMPLE_GEM,     "Example Gem");
         addItem(ModItems.EXAMPLE_RAW_ORE, "Raw Example Ore");

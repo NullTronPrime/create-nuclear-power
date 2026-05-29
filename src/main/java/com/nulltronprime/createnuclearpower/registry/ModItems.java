@@ -2,6 +2,7 @@ package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.item.ExampleSwordItem;
+import com.nulltronprime.createnuclearpower.item.NuclearTankBlockItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Tiers;
@@ -38,4 +39,8 @@ public class ModItems {
                             new Item.Properties()
                     )
             );
+
+    public static final DeferredItem<NuclearTankBlockItem> NUCLEAR_FLUID_TANK_ITEM =
+            ITEMS.register("nuclear_fluid_tank",
+                    () -> new NuclearTankBlockItem(new Item.Properties()));
 }

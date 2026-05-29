@@ -25,6 +25,7 @@ public class ModCreativeTabs {
                                 output.accept(ModItems.EXAMPLE_SWORD.get());
                                 output.accept(ModItems.EXAMPLE_ORE_ITEM.get());
                                 output.accept(ModItems.EXAMPLE_BLOCK_ITEM.get());
+                                output.accept(ModItems.NUCLEAR_FLUID_TANK_ITEM.get());
                             })
                             .build()
             );

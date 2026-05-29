@@ -89,6 +89,17 @@ dependencies {
     // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
 }
 
+// Mixin annotation processor for compile-time mixin generation
+def mixinVersion = "0.15.2+mixin.0.8.7"
+configurations {
+    // ensure mixin AP has the same classpath as the main mod
+    annotationProcessor.extendsFrom compileOnly, runtimeClasspath
+}
+dependencies {
+    compileOnly "net.fabricmc:sponge-mixin:${mixinVersion}"
+    annotationProcessor "net.fabricmc:sponge-mixin:${mixinVersion}"
+}
+
 tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [
             minecraft_version      : minecraft_version,

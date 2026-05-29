@@ -35,13 +35,15 @@ public class ModLootTableProvider extends LootTableProvider {
                     createOreDrop(ModBlocks.EXAMPLE_ORE.get(), ModItems.EXAMPLE_RAW_ORE.get()));
 
             dropSelf(ModBlocks.EXAMPLE_BLOCK.get());
+            dropSelf(ModBlocks.NUCLEAR_FLUID_TANK.get());
         }
 
         @Override
         protected Iterable<Block> getKnownBlocks() {
             return List.of(
                     ModBlocks.EXAMPLE_ORE.get(),
-                    ModBlocks.EXAMPLE_BLOCK.get()
+                    ModBlocks.EXAMPLE_BLOCK.get(),
+                    ModBlocks.NUCLEAR_FLUID_TANK.get()
             );
         }
     }

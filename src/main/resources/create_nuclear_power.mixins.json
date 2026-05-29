@@ -1,0 +1,10 @@
+{
+    "required": true,
+    "package": "com.nulltronprime.createnuclearpower.mixin",
+    "compatibilityLevel": "JAVA_21",
+    "mixins": [
+        "BoilerDataMixin",
+        "SteamEngineBlockEntityMixin"
+    ],
+    "minVersion": "0.8"
+}

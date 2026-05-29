@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "create_nuclear_power:example_block"
+    }
+  ],
+  "result": {
+    "count": 9,
+    "id": "create_nuclear_power:example_gem"
+  }
+}

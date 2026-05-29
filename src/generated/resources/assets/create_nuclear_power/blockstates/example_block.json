@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "create_nuclear_power:block/example_block"
+    }
+  }
+}

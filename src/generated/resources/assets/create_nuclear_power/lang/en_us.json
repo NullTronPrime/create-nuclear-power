@@ -1,0 +1,9 @@
+{
+  "block.create_nuclear_power.example_block": "Example Block",
+  "block.create_nuclear_power.example_ore": "Example Ore",
+  "block.create_nuclear_power.nuclear_fluid_tank": "Nuclear Fluid Tank",
+  "item.create_nuclear_power.example_gem": "Example Gem",
+  "item.create_nuclear_power.example_raw_ore": "Raw Example Ore",
+  "item.create_nuclear_power.example_sword": "Example Sword",
+  "itemGroup.create_nuclear_power.example_tab": "Create Nuclear Power"
+}

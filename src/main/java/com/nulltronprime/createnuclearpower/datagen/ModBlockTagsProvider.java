@@ -27,6 +27,7 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
 
         tag(BlockTags.MINEABLE_WITH_PICKAXE)
                 .add(ModBlocks.EXAMPLE_ORE.get())
-                .add(ModBlocks.EXAMPLE_BLOCK.get());
+                .add(ModBlocks.EXAMPLE_BLOCK.get())
+                .add(ModBlocks.NUCLEAR_FLUID_TANK.get());
     }
 }

@@ -2,6 +2,7 @@ package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.block.ExampleBlock;
+import com.nulltronprime.createnuclearpower.block.NuclearFluidTankBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -31,6 +32,17 @@ public class ModBlocks {
                             .requiresCorrectToolForDrops()
                             .strength(5.0f, 6.0f)
                             .sound(SoundType.METAL)
+            )
+    );
+
+    public static final DeferredBlock<NuclearFluidTankBlock> NUCLEAR_FLUID_TANK = BLOCKS.register(
+            "nuclear_fluid_tank",
+            () -> new NuclearFluidTankBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
             )
     );
 }

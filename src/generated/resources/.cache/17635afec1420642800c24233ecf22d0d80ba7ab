@@ -1,0 +1,5 @@
+// 1.21.1	2026-05-29T17:20:45.4787102	Block States: create_nuclear_power
+50554ed62164a3ae3e747a83ce9e44303651a0a3 assets/create_nuclear_power/blockstates/example_block.json
+e12f62f0316bc3ab5d6f1a498b1f28e79be7ebdc assets/create_nuclear_power/blockstates/example_ore.json
+b6f15d40b1054e5eebf88b06f11d49eaa8010b32 assets/create_nuclear_power/models/block/example_block.json
+66ce0e7cfff36146be89e8720cac3eadee7de758 assets/create_nuclear_power/models/block/example_ore.json
