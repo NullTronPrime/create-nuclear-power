@@ -2,7 +2,9 @@ package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.block.ExampleBlock;
+import com.nulltronprime.createnuclearpower.block.NuclearFluidPipeBlock;
 import com.nulltronprime.createnuclearpower.block.NuclearFluidTankBlock;
+import com.nulltronprime.createnuclearpower.block.NuclearPumpBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -38,6 +40,28 @@ public class ModBlocks {
     public static final DeferredBlock<NuclearFluidTankBlock> NUCLEAR_FLUID_TANK = BLOCKS.register(
             "nuclear_fluid_tank",
             () -> new NuclearFluidTankBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<NuclearFluidPipeBlock> NUCLEAR_FLUID_PIPE = BLOCKS.register(
+            "nuclear_fluid_pipe",
+            () -> new NuclearFluidPipeBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<NuclearPumpBlock> NUCLEAR_PUMP = BLOCKS.register(
+            "nuclear_pump",
+            () -> new NuclearPumpBlock(
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.METAL)
                             .strength(5.0f, 6.0f)

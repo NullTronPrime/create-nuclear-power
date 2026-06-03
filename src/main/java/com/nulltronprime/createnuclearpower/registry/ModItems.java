@@ -43,4 +43,10 @@ public class ModItems {
     public static final DeferredItem<NuclearTankBlockItem> NUCLEAR_FLUID_TANK_ITEM =
             ITEMS.register("nuclear_fluid_tank",
                     () -> new NuclearTankBlockItem(new Item.Properties()));
+
+    public static final DeferredItem<BlockItem> NUCLEAR_FLUID_PIPE_ITEM =
+            ITEMS.registerSimpleBlockItem("nuclear_fluid_pipe", ModBlocks.NUCLEAR_FLUID_PIPE);
+
+    public static final DeferredItem<BlockItem> NUCLEAR_PUMP_ITEM =
+            ITEMS.registerSimpleBlockItem("nuclear_pump", ModBlocks.NUCLEAR_PUMP);
 }

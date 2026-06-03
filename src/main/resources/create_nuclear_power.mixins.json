@@ -3,8 +3,14 @@
     "package": "com.nulltronprime.createnuclearpower.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
+        "HeatLevelMixin",
         "BoilerDataMixin",
-        "SteamEngineBlockEntityMixin"
+        "SteamEngineBlockEntityMixin",
+        "BlazeBurnerBlockMixin",
+        "BlazeBurnerBlockEntityMixin",
+        "BoilerHeatersMixin",
+        "BlazeBurnerRendererMixin",
+        "BlazeBurnerVisualMixin"
     ],
     "minVersion": "0.8"
 }

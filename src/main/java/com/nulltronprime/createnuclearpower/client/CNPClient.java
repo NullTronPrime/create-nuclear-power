@@ -2,6 +2,7 @@ package com.nulltronprime.createnuclearpower.client;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
+import com.simibubi.create.content.fluids.PipeAttachmentModel;
 import com.simibubi.create.content.fluids.tank.FluidTankModel;
 import com.simibubi.create.foundation.block.connected.AllCTTypes;
 import com.simibubi.create.foundation.block.connected.CTSpriteShiftEntry;
@@ -14,10 +15,18 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 
 import java.lang.reflect.Constructor;
 import java.util.List;
+import java.util.Map;
 
 public class CNPClient {
 
+    public static void onRegisterAdditional(ModelEvent.RegisterAdditional event) {
+        event.register(new ModelResourceLocation(CNPModels.BLAZE_SUPER_NUCLEAR.modelLocation(), "standalone"));
+        event.register(new ModelResourceLocation(CNPModels.BLAZE_SUPER_NUCLEAR_ACTIVE.modelLocation(), "standalone"));
+    }
+
     public static void onModelBake(ModelEvent.ModifyBakingResult event) {
+        copyNuclearBlazeModel(event.getModels());
+
         List<ModelResourceLocation> locations = ModelSwapper.getAllBlockStateModelLocations(
                 ModBlocks.NUCLEAR_FLUID_TANK.get());
 
@@ -36,6 +45,29 @@ public class CNPClient {
                 return original;
             }
         });
+
+        List<ModelResourceLocation> pipeLocations = ModelSwapper.getAllBlockStateModelLocations(
+                ModBlocks.NUCLEAR_FLUID_PIPE.get());
+        ModelSwapper.swapModels(event.getModels(), pipeLocations, PipeAttachmentModel::withAO);
+    }
+
+    private static void copyNuclearBlazeModel(Map<ModelResourceLocation, BakedModel> models) {
+        for (Map.Entry<ModelResourceLocation, BakedModel> entry : models.entrySet()) {
+            ModelResourceLocation loc = entry.getKey();
+            if (!"create".equals(loc.id().getNamespace())) continue;
+            if (!loc.id().getPath().endsWith("blaze_burner")) continue;
+            String variant = loc.variant();
+            if (variant.contains("blaze=seething")) {
+                String nuclearVariant = variant.replace("blaze=seething", "blaze=nuclear");
+                ModelResourceLocation nuclearLoc = new ModelResourceLocation(loc.id(), nuclearVariant);
+                if (!models.containsKey(nuclearLoc)) {
+                    BakedModel seethingModel = entry.getValue();
+                    if (seethingModel != null) {
+                        models.put(nuclearLoc, seethingModel);
+                    }
+                }
+            }
+        }
     }
 
     private static CTSpriteShiftEntry getCT(String base, String connected) {
