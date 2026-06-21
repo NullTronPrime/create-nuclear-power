@@ -30,16 +30,16 @@ public class BlazeBurnerRendererMixin {
     @Inject(method = "getBlazeModel", at = @At("RETURN"), cancellable = true, remap = false)
     private static void cnp$nuclearModel(HeatLevel heatLevel, boolean active,
                                           CallbackInfoReturnable<PartialModel> cir) {
-        if (heatLevel.name().equals("NUCLEAR") || (CNPRenderHooks.isNuclearOverride() && heatLevel == HeatLevel.SEETHING)) {
-            CNPRenderHooks.setNuclearOverride(false);
-            cir.setReturnValue(active ? CNPModels.BLAZE_SUPER_NUCLEAR_ACTIVE : CNPModels.BLAZE_SUPER_NUCLEAR);
+        if (heatLevel.name().equals("NUCLEAR") || (CNPRenderHooks.isGasOverride() && heatLevel == HeatLevel.SEETHING)) {
+            CNPRenderHooks.setGasOverride(false);
+            cir.setReturnValue(active ? CNPModels.BLAZE_HEAT_SUPER_NUCLEAR_ACTIVE : CNPModels.BLAZE_HEAT_SUPER_NUCLEAR);
         }
     }
 
     @ModifyArg(method = "renderSafe", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/processing/burner/BlazeBurnerRenderer;renderShared(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/block/state/BlockState;Lcom/simibubi/create/content/processing/burner/BlazeBurnerBlock$HeatLevel;FFZZLdev/engine_room/flywheel/lib/model/baked/PartialModel;I)V"), index = 5, remap = false)
     private static HeatLevel cnp$nuclearArgHeatLevel(HeatLevel heatLevel) {
         if (heatLevel.name().equals("NUCLEAR")) {
-            CNPRenderHooks.setNuclearOverride(true);
+            CNPRenderHooks.setGasOverride(true);
             return HeatLevel.SEETHING;
         }
         return heatLevel;

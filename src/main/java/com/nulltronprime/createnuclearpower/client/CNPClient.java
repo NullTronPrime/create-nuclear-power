@@ -20,15 +20,16 @@ import java.util.Map;
 public class CNPClient {
 
     public static void onRegisterAdditional(ModelEvent.RegisterAdditional event) {
-        event.register(new ModelResourceLocation(CNPModels.BLAZE_SUPER_NUCLEAR.modelLocation(), "standalone"));
-        event.register(new ModelResourceLocation(CNPModels.BLAZE_SUPER_NUCLEAR_ACTIVE.modelLocation(), "standalone"));
+        event.register(new ModelResourceLocation(CNPModels.BLAZE_HEAT_SUPER_NUCLEAR.modelLocation(), "standalone"));
+        event.register(new ModelResourceLocation(CNPModels.BLAZE_HEAT_SUPER_NUCLEAR_ACTIVE.modelLocation(), "standalone"));
+        event.register(new ModelResourceLocation(CNPModels.GAS_PUMP_COG.modelLocation(), "standalone"));
     }
 
     public static void onModelBake(ModelEvent.ModifyBakingResult event) {
         copyNuclearBlazeModel(event.getModels());
 
         List<ModelResourceLocation> locations = ModelSwapper.getAllBlockStateModelLocations(
-                ModBlocks.NUCLEAR_FLUID_TANK.get());
+                ModBlocks.GAS_TANK.get());
 
         var tankShift = getCT("block/nuclear_fluid_tank", "block/nuclear_fluid_tank_connected");
         var topShift = getCT("block/nuclear_fluid_tank_top", "block/nuclear_fluid_tank_top_connected");
@@ -47,7 +48,7 @@ public class CNPClient {
         });
 
         List<ModelResourceLocation> pipeLocations = ModelSwapper.getAllBlockStateModelLocations(
-                ModBlocks.NUCLEAR_FLUID_PIPE.get());
+                ModBlocks.GAS_PIPE.get());
         ModelSwapper.swapModels(event.getModels(), pipeLocations, PipeAttachmentModel::withAO);
     }
 

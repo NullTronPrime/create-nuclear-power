@@ -2,6 +2,8 @@
   "values": [
     "create_nuclear_power:example_ore",
     "create_nuclear_power:example_block",
-    "create_nuclear_power:nuclear_fluid_tank"
+    "create_nuclear_power:gas_tank",
+    "create_nuclear_power:gas_pipe",
+    "create_nuclear_power:gas_pump"
   ]
 }

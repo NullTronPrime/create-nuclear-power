@@ -29,3 +29,8 @@ run/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Local secrets (Miro credentials, tokens)
+.env
+.env.*
+!.env.example

@@ -1,12 +1,19 @@
 package com.nulltronprime.createnuclearpower;
 
-import com.nulltronprime.createnuclearpower.block.NuclearFluidTankBlockEntity;
+import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlockEntity;
+import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.client.CNPClient;
+import com.nulltronprime.createnuclearpower.client.CNPModels;
+import com.nulltronprime.createnuclearpower.client.GasPumpRenderer;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
 import com.nulltronprime.createnuclearpower.registry.ModCreativeTabs;
+import com.nulltronprime.createnuclearpower.registry.ModFluidTypes;
+import com.nulltronprime.createnuclearpower.registry.ModFluids;
 import com.nulltronprime.createnuclearpower.registry.ModItems;
 import com.mojang.logging.LogUtils;
+import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
+import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
@@ -27,6 +34,8 @@ public class CreateNuclearPower {
     public CreateNuclearPower(IEventBus modEventBus, ModContainer modContainer) {
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModFluidTypes.FLUID_TYPES.register(modEventBus);
+        ModFluids.FLUIDS.register(modEventBus);
         ModBlockEntityTypes.BLOCK_ENTITY_TYPES.register(modEventBus);
         ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
 
@@ -43,23 +52,32 @@ public class CreateNuclearPower {
     private void commonSetup(final FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
             com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
-                    ModBlocks.NUCLEAR_PUMP.get(), () -> 4.0);
+                    ModBlocks.GAS_PUMP.get(), () -> 4.0);
         });
         LOGGER.info("{} common setup complete.", MOD_ID);
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+			SimpleBlockEntityVisualizer.builder(ModBlockEntityTypes.GAS_PUMP.get())
+					.factory(SingleAxisRotatingVisual.ofZ(CNPModels.GAS_PUMP_COG))
+					.skipVanillaRender($ -> true)
+					.apply();
+		});
         LOGGER.info("{} client setup complete.", MOD_ID);
     }
 
     private void registerBERs(final EntityRenderersEvent.RegisterRenderers event) {
-        event.registerBlockEntityRenderer(ModBlockEntityTypes.NUCLEAR_FLUID_TANK.get(),
-                com.simibubi.create.content.fluids.tank.FluidTankRenderer::new);
-        event.registerBlockEntityRenderer(ModBlockEntityTypes.NUCLEAR_PUMP.get(),
-                com.simibubi.create.content.fluids.pump.PumpRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.GAS_TANK.get(),
+                com.nulltronprime.createnuclearpower.client.GasTankRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.CREATIVE_GAS_TANK.get(),
+                com.nulltronprime.createnuclearpower.client.GasTankRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.GAS_PUMP.get(),
+                GasPumpRenderer::new);
     }
 
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {
-        NuclearFluidTankBlockEntity.registerCapabilities(event);
+        GasTankBlockEntity.registerCapabilities(event);
+        CreativeGasTankBlockEntity.registerCapabilities(event);
     }
 }

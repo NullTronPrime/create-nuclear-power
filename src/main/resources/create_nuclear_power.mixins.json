@@ -2,6 +2,7 @@
     "required": true,
     "package": "com.nulltronprime.createnuclearpower.mixin",
     "compatibilityLevel": "JAVA_21",
+    "refmap": "create_nuclear_power.refmap.json",
     "mixins": [
         "HeatLevelMixin",
         "BoilerDataMixin",
