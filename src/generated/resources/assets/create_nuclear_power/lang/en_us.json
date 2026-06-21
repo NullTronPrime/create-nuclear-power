@@ -1,9 +1,20 @@
 {
   "block.create_nuclear_power.example_block": "Example Block",
   "block.create_nuclear_power.example_ore": "Example Ore",
-  "block.create_nuclear_power.nuclear_fluid_tank": "Nuclear Fluid Tank",
+  "block.create_nuclear_power.gas_tank": "Gas Tank",
+  "block.create_nuclear_power.gas_pipe": "Gas Pipe",
+  "block.create_nuclear_power.gas_pump": "Gas Pump",
   "item.create_nuclear_power.example_gem": "Example Gem",
   "item.create_nuclear_power.example_raw_ore": "Raw Example Ore",
   "item.create_nuclear_power.example_sword": "Example Sword",
-  "itemGroup.create_nuclear_power.example_tab": "Create Nuclear Power"
+  "item.create_nuclear_power.gas_tank": "Gas Tank",
+  "item.create_nuclear_power.gas_pipe": "Gas Pipe",
+  "item.create_nuclear_power.gas_pump": "Gas Pump",
+  "item.create_nuclear_power.fluorine_gas_bucket": "Fluorine Gas Bucket",
+  "item.create_nuclear_power.hydrogen_gas_bucket": "Hydrogen Gas Bucket",
+  "item.create_nuclear_power.nitrogen_gas_bucket": "Nitrogen Gas Bucket",
+  "item.create_nuclear_power.nitrogen_dioxide_gas_bucket": "Nitrogen Dioxide Gas Bucket",
+  "itemGroup.create_nuclear_power.example_tab": "Create: Gasworks",
+  "create_nuclear_power.gas_tank_tooltip.empty": "Empty",
+  "create_nuclear_power.gas_tank_tooltip.gas": "Gas"
 }

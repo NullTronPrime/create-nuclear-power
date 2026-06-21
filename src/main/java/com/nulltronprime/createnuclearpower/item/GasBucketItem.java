@@ -1,0 +1,79 @@
+package com.nulltronprime.createnuclearpower.item;
+
+import com.nulltronprime.createnuclearpower.CreateNuclearPower;
+import com.nulltronprime.createnuclearpower.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BucketItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+
+import javax.annotation.Nullable;
+
+public class GasBucketItem extends BucketItem {
+
+    private static final ResourceKey<Block> CREATIVE_TANK_KEY = ResourceKey.create(
+            Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("create", "creative_fluid_tank"));
+
+    private final Fluid gasFluid;
+
+    public GasBucketItem(Fluid content, Properties properties) {
+        super(content, properties);
+        this.gasFluid = content;
+    }
+
+    @Override
+    public InteractionResult useOn(UseOnContext context) {
+        Level level = context.getLevel();
+        BlockPos pos = context.getClickedPos();
+        Player player = context.getPlayer();
+        InteractionHand hand = context.getHand();
+
+        BlockState state = level.getBlockState(pos);
+        if (!state.is(ModBlocks.GAS_TANK.get()) && !state.is(ModBlocks.CREATIVE_GAS_TANK.get()) && !state.is(CREATIVE_TANK_KEY))
+            return InteractionResult.FAIL;
+
+        IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, context.getClickedFace());
+        if (handler == null)
+            return InteractionResult.FAIL;
+
+        FluidStack fs = new FluidStack(gasFluid, 1000);
+        int filled = handler.fill(fs, FluidAction.EXECUTE);
+        if (filled > 0) {
+            if (!player.isCreative())
+                player.setItemInHand(hand, new ItemStack(Items.BUCKET));
+            level.playSound(player, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
+            return InteractionResult.SUCCESS;
+        }
+
+        if (!level.isClientSide) {
+            var existing = handler.getFluidInTank(0);
+            CreateNuclearPower.LOGGER.warn("GasBucket fill returned 0 at {}: existing={}({}), tankCapacity={}, gasFluid={}",
+                    pos, existing.getHoverName().getString(), existing.getAmount(),
+                    handler.getTankCapacity(0), gasFluid.builtInRegistryHolder().key().location());
+        }
+
+        return InteractionResult.FAIL;
+    }
+
+    @Override
+    public boolean emptyContents(@Nullable Player player, Level level, BlockPos pos, @Nullable net.minecraft.world.phys.BlockHitResult result, @Nullable ItemStack stack) {
+        return false;
+    }
+}

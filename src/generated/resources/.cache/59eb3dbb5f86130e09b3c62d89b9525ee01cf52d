@@ -1,4 +1,0 @@
-// 1.21.1	2026-05-29T17:20:45.475708	Loot Tables
-788cd17c11af62d1808a1edb67542a154f5d3222 data/create_nuclear_power/loot_table/blocks/example_block.json
-eb12f81e7a928768726c008fac320c64eb2dffd6 data/create_nuclear_power/loot_table/blocks/example_ore.json
-9cd26c42d14b7f3feebe0216efb08e846bec14ea data/create_nuclear_power/loot_table/blocks/nuclear_fluid_tank.json

@@ -1,0 +1,22 @@
+{
+	"credit": "Made with Blockbench",
+	"textures": {
+		"0": "create_nuclear_power:block/nuclear_fluid_pipe_connected",
+		"particle": "create_nuclear_power:block/nuclear_fluid_pipe"
+	},
+	"elements": [
+		{
+			"name": "core_x",
+			"from": [4, 4, 4],
+			"to": [12, 12, 12],
+			"faces": {
+				"north": {"uv": [12, 8, 16, 12], "texture": "#0"},
+				"east": {"uv": [12, 8, 16, 12], "texture": "#0"},
+				"south": {"uv": [16, 8, 12, 12], "texture": "#0"},
+				"west": {"uv": [16, 8, 12, 12], "texture": "#0"},
+				"up": {"uv": [12, 12, 16, 8], "rotation": 180, "texture": "#0"},
+				"down": {"uv": [12, 8, 16, 12], "rotation": 180, "texture": "#0"}
+			}
+		}
+	]
+}

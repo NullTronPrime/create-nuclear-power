@@ -1,0 +1,8 @@
+{
+    "values": [
+        "create_nuclear_power:fluorine_gas",
+        "create_nuclear_power:hydrogen_gas",
+        "create_nuclear_power:nitrogen_gas",
+        "create_nuclear_power:nitrogen_dioxide_gas"
+    ]
+}

@@ -35,7 +35,9 @@ public class ModLootTableProvider extends LootTableProvider {
                     createOreDrop(ModBlocks.EXAMPLE_ORE.get(), ModItems.EXAMPLE_RAW_ORE.get()));
 
             dropSelf(ModBlocks.EXAMPLE_BLOCK.get());
-            dropSelf(ModBlocks.NUCLEAR_FLUID_TANK.get());
+            dropSelf(ModBlocks.GAS_TANK.get());
+            dropSelf(ModBlocks.GAS_PIPE.get());
+            dropSelf(ModBlocks.GAS_PUMP.get());
         }
 
         @Override
@@ -43,7 +45,9 @@ public class ModLootTableProvider extends LootTableProvider {
             return List.of(
                     ModBlocks.EXAMPLE_ORE.get(),
                     ModBlocks.EXAMPLE_BLOCK.get(),
-                    ModBlocks.NUCLEAR_FLUID_TANK.get()
+                    ModBlocks.GAS_TANK.get(),
+                    ModBlocks.GAS_PIPE.get(),
+                    ModBlocks.GAS_PUMP.get()
             );
         }
     }

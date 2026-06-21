@@ -12,17 +12,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(BlazeBurnerBlockEntity.class)
 public class BlazeBurnerBlockEntityMixin {
     @Unique
-    private static BlazeBurnerBlock.HeatLevel cnp$NUCLEAR;
+    private static BlazeBurnerBlock.HeatLevel cnp$GAS;
 
     @Unique
     private boolean cnp$wasSeething = false;
 
     @Unique
-    private static BlazeBurnerBlock.HeatLevel cnp$nuclearLevel() {
-        if (cnp$NUCLEAR == null) {
-            cnp$NUCLEAR = java.lang.Enum.valueOf(BlazeBurnerBlock.HeatLevel.class, "NUCLEAR");
+    private static BlazeBurnerBlock.HeatLevel cnp$gasLevel() {
+        if (cnp$GAS == null) {
+            cnp$GAS = java.lang.Enum.valueOf(BlazeBurnerBlock.HeatLevel.class, "NUCLEAR");
         }
-        return cnp$NUCLEAR;
+        return cnp$GAS;
     }
 
     @Shadow(remap = false)
@@ -37,7 +37,7 @@ public class BlazeBurnerBlockEntityMixin {
     @Inject(method = "applyCreativeFuel", at = @At("TAIL"), remap = false)
     private void cnp$afterCreativeFuel(CallbackInfo ci) {
         if (!cnp$wasSeething) return;
-        setBlockHeat(cnp$nuclearLevel());
+        setBlockHeat(cnp$gasLevel());
         ((BlazeBurnerBlockEntity) (Object) this).notifyUpdate();
     }
 }

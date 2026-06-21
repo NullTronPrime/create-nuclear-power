@@ -1,10 +1,11 @@
 package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
+import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlock;
 import com.nulltronprime.createnuclearpower.block.ExampleBlock;
-import com.nulltronprime.createnuclearpower.block.NuclearFluidPipeBlock;
-import com.nulltronprime.createnuclearpower.block.NuclearFluidTankBlock;
-import com.nulltronprime.createnuclearpower.block.NuclearPumpBlock;
+import com.nulltronprime.createnuclearpower.block.GasPipeBlock;
+import com.nulltronprime.createnuclearpower.block.GasTankBlock;
+import com.nulltronprime.createnuclearpower.block.GasPumpBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -37,9 +38,9 @@ public class ModBlocks {
             )
     );
 
-    public static final DeferredBlock<NuclearFluidTankBlock> NUCLEAR_FLUID_TANK = BLOCKS.register(
-            "nuclear_fluid_tank",
-            () -> new NuclearFluidTankBlock(
+    public static final DeferredBlock<GasTankBlock> GAS_TANK = BLOCKS.register(
+            "gas_tank",
+            () -> new GasTankBlock(
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.METAL)
                             .strength(5.0f, 6.0f)
@@ -48,9 +49,9 @@ public class ModBlocks {
             )
     );
 
-    public static final DeferredBlock<NuclearFluidPipeBlock> NUCLEAR_FLUID_PIPE = BLOCKS.register(
-            "nuclear_fluid_pipe",
-            () -> new NuclearFluidPipeBlock(
+    public static final DeferredBlock<GasPipeBlock> GAS_PIPE = BLOCKS.register(
+            "gas_pipe",
+            () -> new GasPipeBlock(
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.METAL)
                             .strength(5.0f, 6.0f)
@@ -59,9 +60,20 @@ public class ModBlocks {
             )
     );
 
-    public static final DeferredBlock<NuclearPumpBlock> NUCLEAR_PUMP = BLOCKS.register(
-            "nuclear_pump",
-            () -> new NuclearPumpBlock(
+    public static final DeferredBlock<GasPumpBlock> GAS_PUMP = BLOCKS.register(
+            "gas_pump",
+            () -> new GasPumpBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<CreativeGasTankBlock> CREATIVE_GAS_TANK = BLOCKS.register(
+            "creative_gas_tank",
+            () -> new CreativeGasTankBlock(
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.METAL)
                             .strength(5.0f, 6.0f)
