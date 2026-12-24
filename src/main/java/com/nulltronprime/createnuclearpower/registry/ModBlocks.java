@@ -6,6 +6,7 @@ import com.nulltronprime.createnuclearpower.block.ExampleBlock;
 import com.nulltronprime.createnuclearpower.block.GasPipeBlock;
 import com.nulltronprime.createnuclearpower.block.GasTankBlock;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlock;
+import com.nulltronprime.createnuclearpower.block.ReactionChamberBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -74,6 +75,17 @@ public class ModBlocks {
     public static final DeferredBlock<CreativeGasTankBlock> CREATIVE_GAS_TANK = BLOCKS.register(
             "creative_gas_tank",
             () -> new CreativeGasTankBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<ReactionChamberBlock> REACTION_CHAMBER = BLOCKS.register(
+            "reaction_chamber",
+            () -> new ReactionChamberBlock(
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.METAL)
                             .strength(5.0f, 6.0f)

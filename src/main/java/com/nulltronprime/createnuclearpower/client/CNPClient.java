@@ -28,28 +28,33 @@ public class CNPClient {
     public static void onModelBake(ModelEvent.ModifyBakingResult event) {
         copyNuclearBlazeModel(event.getModels());
 
-        List<ModelResourceLocation> locations = ModelSwapper.getAllBlockStateModelLocations(
-                ModBlocks.GAS_TANK.get());
-
-        var tankShift = getCT("block/nuclear_fluid_tank", "block/nuclear_fluid_tank_connected");
-        var topShift = getCT("block/nuclear_fluid_tank_top", "block/nuclear_fluid_tank_top_connected");
-        var innerShift = getCT("block/nuclear_fluid_tank_inner", "block/nuclear_fluid_tank_inner_connected");
-
-        ModelSwapper.swapModels(event.getModels(), locations, original -> {
-            try {
-                Constructor<FluidTankModel> ctor = FluidTankModel.class.getDeclaredConstructor(
-                        BakedModel.class, CTSpriteShiftEntry.class, CTSpriteShiftEntry.class, CTSpriteShiftEntry.class);
-                ctor.setAccessible(true);
-                return ctor.newInstance(original, tankShift, topShift, innerShift);
-            } catch (Exception e) {
-                CreateNuclearPower.LOGGER.error("Failed to create FluidTankModel", e);
-                return original;
-            }
-        });
+        applyFluidTankModel(event.getModels(), ModBlocks.GAS_TANK.get(),
+                "block/nuclear_fluid_tank");
+        applyFluidTankModel(event.getModels(), ModBlocks.REACTION_CHAMBER.get(),
+                "block/reaction_chamber_glass");
 
         List<ModelResourceLocation> pipeLocations = ModelSwapper.getAllBlockStateModelLocations(
                 ModBlocks.GAS_PIPE.get());
         ModelSwapper.swapModels(event.getModels(), pipeLocations, PipeAttachmentModel::withAO);
+    }
+
+    private static void applyFluidTankModel(Map<ModelResourceLocation, BakedModel> models,
+                                             net.minecraft.world.level.block.Block block, String textureBase) {
+        List<ModelResourceLocation> locations = ModelSwapper.getAllBlockStateModelLocations(block);
+        var shift = getCT(textureBase, textureBase + "_connected");
+        var topShift = getCT(textureBase + "_top", textureBase + "_top_connected");
+        var innerShift = getCT(textureBase + "_inner", textureBase + "_inner_connected");
+        ModelSwapper.swapModels(models, locations, original -> {
+            try {
+                Constructor<FluidTankModel> ctor = FluidTankModel.class.getDeclaredConstructor(
+                        BakedModel.class, CTSpriteShiftEntry.class, CTSpriteShiftEntry.class, CTSpriteShiftEntry.class);
+                ctor.setAccessible(true);
+                return ctor.newInstance(original, shift, topShift, innerShift);
+            } catch (Exception e) {
+                CreateNuclearPower.LOGGER.error("Failed to create FluidTankModel for " + textureBase, e);
+                return original;
+            }
+        });
     }
 
     private static void copyNuclearBlazeModel(Map<ModelResourceLocation, BakedModel> models) {

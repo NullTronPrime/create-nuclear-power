@@ -5,6 +5,7 @@ import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPipeBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlockEntity;
+import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -35,4 +36,9 @@ public class ModBlockEntityTypes {
             BLOCK_ENTITY_TYPES.register("creative_gas_tank",
                     () -> BlockEntityType.Builder.of(CreativeGasTankBlockEntity::new,
                             ModBlocks.CREATIVE_GAS_TANK.get()).build(null));
+
+    public static final Supplier<BlockEntityType<ReactionChamberBlockEntity>> REACTION_CHAMBER =
+            BLOCK_ENTITY_TYPES.register("reaction_chamber",
+                    () -> BlockEntityType.Builder.of(ReactionChamberBlockEntity::new,
+                            ModBlocks.REACTION_CHAMBER.get()).build(null));
 }

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "create_nuclear_power:item/calcium_fluoride_dust"
+  }
+}

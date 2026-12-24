@@ -29,10 +29,21 @@ public class ModCreativeTabs {
                                 output.accept(ModItems.CREATIVE_GAS_TANK_ITEM.get());
                                 output.accept(ModItems.GAS_PIPE_ITEM.get());
                                 output.accept(ModItems.GAS_PUMP_ITEM.get());
+                                output.accept(ModItems.REACTION_CHAMBER_ITEM.get());
                                 output.accept(ModItems.FLUORINE_GAS_BUCKET.get());
                                 output.accept(ModItems.HYDROGEN_GAS_BUCKET.get());
                                 output.accept(ModItems.NITROGEN_GAS_BUCKET.get());
                                 output.accept(ModItems.NITROGEN_DIOXIDE_GAS_BUCKET.get());
+                                output.accept(ModItems.ZIRCONIUM_SILICATE_DUST.get());
+                                output.accept(ModItems.CADMIUM_DUST.get());
+                                output.accept(ModItems.CALCIUM_FLUORIDE_DUST.get());
+                                output.accept(ModItems.CALCIUM_SULFATE_DUST.get());
+                                output.accept(ModItems.CRUSHED_INDIUM.get());
+                                output.accept(ModItems.LITHIUM_NITRATE.get());
+                                output.accept(ModItems.URANIUM_DIOXIDE_POWDER.get());
+                                output.accept(ModItems.URANIUM_TETRAFLUORIDE_POWDER.get());
+                                output.accept(ModItems.URANIUM_TRIOXIDE_POWDER.get());
+                                output.accept(ModItems.URANYL_NITRATE.get());
                             })
                             .build()
             );

@@ -171,16 +171,6 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         }
     }
 
-    private void notifyAdjacentPipes() {
-        if (isController() && level != null && !level.isClientSide) {
-            for (Direction side : Direction.values()) {
-                BlockPos adjacent = worldPosition.relative(side);
-                BlockState adjacentState = level.getBlockState(adjacent);
-                FluidPropagator.propagateChangedPipe(level, adjacent, adjacentState);
-            }
-        }
-    }
-
     protected FluidTank createGasTank() {
         return new FluidTank(Integer.MAX_VALUE) {
             @Override
@@ -196,6 +186,20 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
                 newFluidStack.getHoverName().getString(), newFluidStack.getAmount(), isController());
         super.onFluidStackChanged(newFluidStack);
         updateGasState();
+        if (!level.isClientSide && isController()) {
+            for (int yOffset = 0; yOffset < height; yOffset++) {
+                for (int xOffset = 0; xOffset < width; xOffset++) {
+                    for (int zOffset = 0; zOffset < width; zOffset++) {
+                        BlockPos pos = worldPosition.offset(xOffset, yOffset, zOffset);
+                        for (Direction side : Direction.values()) {
+                            BlockPos adjacent = pos.relative(side);
+                            BlockState adjacentState = level.getBlockState(adjacent);
+                            FluidPropagator.propagateChangedPipe(level, adjacent, adjacentState);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     @Override
@@ -256,6 +260,13 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
                 .withStyle(ChatFormatting.AQUA));
 
         return true;
+    }
+
+    @Override
+    public int getTankSize(int tank) {
+        if (isHoldingGas())
+            return Integer.MAX_VALUE;
+        return super.getTankSize(tank);
     }
 
     @Override

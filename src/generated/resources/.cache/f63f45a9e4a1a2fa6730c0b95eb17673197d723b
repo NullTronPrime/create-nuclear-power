@@ -1,0 +1,4 @@
+// 1.21.1	2026-06-22T00:48:44.8918764	Tags for minecraft:block mod id create_nuclear_power
+799000a14d107b4935e95e830b4c4c0a85859ff5 data/minecraft/tags/block/mineable/pickaxe.json
+c32fbc08d40d142228763861dd931d9361df3e5e data/minecraft/tags/block/needs_iron_tool.json
+557ad41ccd2c0458a51aa8a318d226083f36e1eb data/minecraft/tags/block/needs_stone_tool.json

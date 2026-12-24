@@ -55,6 +55,9 @@ public class ModItems {
     public static final DeferredItem<BlockItem> CREATIVE_GAS_TANK_ITEM =
             ITEMS.registerSimpleBlockItem("creative_gas_tank", ModBlocks.CREATIVE_GAS_TANK);
 
+    public static final DeferredItem<BlockItem> REACTION_CHAMBER_ITEM =
+            ITEMS.registerSimpleBlockItem("reaction_chamber", ModBlocks.REACTION_CHAMBER);
+
     // Gas bucket items
     public static final DeferredItem<GasBucketItem> FLUORINE_GAS_BUCKET =
             ITEMS.register("fluorine_gas_bucket",
@@ -71,4 +74,55 @@ public class ModItems {
     public static final DeferredItem<GasBucketItem> NITROGEN_DIOXIDE_GAS_BUCKET =
             ITEMS.register("nitrogen_dioxide_gas_bucket",
                     () -> new GasBucketItem(ModFluids.NITROGEN_DIOXIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    // Dusts and powders
+    public static final DeferredItem<Item> ZIRCONIUM_SILICATE_DUST = ITEMS.registerSimpleItem(
+            "zirconium_silicate_dust",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> CADMIUM_DUST = ITEMS.registerSimpleItem(
+            "cadmium_dust",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> CALCIUM_FLUORIDE_DUST = ITEMS.registerSimpleItem(
+            "calcium_fluoride_dust",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> CALCIUM_SULFATE_DUST = ITEMS.registerSimpleItem(
+            "calcium_sulfate_dust",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> CRUSHED_INDIUM = ITEMS.registerSimpleItem(
+            "crushed_indium",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> LITHIUM_NITRATE = ITEMS.registerSimpleItem(
+            "lithium_nitrate",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> URANIUM_DIOXIDE_POWDER = ITEMS.registerSimpleItem(
+            "uranium_dioxide_powder",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> URANIUM_TETRAFLUORIDE_POWDER = ITEMS.registerSimpleItem(
+            "uranium_tetrafluoride_powder",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> URANIUM_TRIOXIDE_POWDER = ITEMS.registerSimpleItem(
+            "uranium_trioxide_powder",
+            new Item.Properties().stacksTo(64)
+    );
+
+    public static final DeferredItem<Item> URANYL_NITRATE = ITEMS.registerSimpleItem(
+            "uranyl_nitrate",
+            new Item.Properties().stacksTo(64)
+    );
 }

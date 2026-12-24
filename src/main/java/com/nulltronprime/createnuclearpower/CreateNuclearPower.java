@@ -2,6 +2,7 @@ package com.nulltronprime.createnuclearpower;
 
 import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
+import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
 import com.nulltronprime.createnuclearpower.client.CNPClient;
 import com.nulltronprime.createnuclearpower.client.CNPModels;
 import com.nulltronprime.createnuclearpower.client.GasPumpRenderer;
@@ -79,5 +80,6 @@ public class CreateNuclearPower {
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {
         GasTankBlockEntity.registerCapabilities(event);
         CreativeGasTankBlockEntity.registerCapabilities(event);
+        ReactionChamberBlockEntity.registerCapabilities(event);
     }
 }

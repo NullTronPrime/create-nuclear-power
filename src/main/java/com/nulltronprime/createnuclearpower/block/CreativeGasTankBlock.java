@@ -5,10 +5,10 @@ import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
-public class CreativeGasTankBlock extends GasTankBlock {
+public class CreativeGasTankBlock extends FluidTankBlock {
 
     public CreativeGasTankBlock(Properties properties) {
-        super(properties);
+        super(properties, true);
     }
 
     @Override
