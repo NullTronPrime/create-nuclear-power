@@ -4,6 +4,8 @@
     "create_nuclear_power:example_block",
     "create_nuclear_power:gas_tank",
     "create_nuclear_power:gas_pipe",
-    "create_nuclear_power:gas_pump"
+    "create_nuclear_power:gas_pump",
+    "create_nuclear_power:creative_gas_tank",
+    "create_nuclear_power:reaction_chamber"
   ]
 }

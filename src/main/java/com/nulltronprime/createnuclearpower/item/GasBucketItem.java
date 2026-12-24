@@ -1,6 +1,5 @@
 package com.nulltronprime.createnuclearpower.item;
 
-import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -47,7 +46,8 @@ public class GasBucketItem extends BucketItem {
         InteractionHand hand = context.getHand();
 
         BlockState state = level.getBlockState(pos);
-        if (!state.is(ModBlocks.GAS_TANK.get()) && !state.is(ModBlocks.CREATIVE_GAS_TANK.get()) && !state.is(CREATIVE_TANK_KEY))
+        if (!state.is(ModBlocks.GAS_TANK.get()) && !state.is(ModBlocks.CREATIVE_GAS_TANK.get())
+                && !state.is(ModBlocks.REACTION_CHAMBER.get()) && !state.is(CREATIVE_TANK_KEY))
             return InteractionResult.FAIL;
 
         IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, context.getClickedFace());
@@ -61,13 +61,6 @@ public class GasBucketItem extends BucketItem {
                 player.setItemInHand(hand, new ItemStack(Items.BUCKET));
             level.playSound(player, pos, SoundEvents.BUCKET_EMPTY, SoundSource.BLOCKS, 1.0F, 1.0F);
             return InteractionResult.SUCCESS;
-        }
-
-        if (!level.isClientSide) {
-            var existing = handler.getFluidInTank(0);
-            CreateNuclearPower.LOGGER.warn("GasBucket fill returned 0 at {}: existing={}({}), tankCapacity={}, gasFluid={}",
-                    pos, existing.getHoverName().getString(), existing.getAmount(),
-                    handler.getTankCapacity(0), gasFluid.builtInRegistryHolder().key().location());
         }
 
         return InteractionResult.FAIL;

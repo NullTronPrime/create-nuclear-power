@@ -17,12 +17,14 @@ public class GasPressureHandler {
     private final float maxPressure;
     private int gasAmountDm3;
     private float currentPressure;
+    private float pressureFactor;
     private boolean holdingGas;
 
     public GasPressureHandler(float maxPressure) {
         this.maxPressure = maxPressure;
         this.gasAmountDm3 = 0;
         this.currentPressure = 0;
+        this.pressureFactor = 1f;
         this.holdingGas = false;
     }
 
@@ -48,6 +50,9 @@ public class GasPressureHandler {
         if (!holdingGas) {
             gasAmountDm3 = 0;
             currentPressure = 0;
+            pressureFactor = 1f;
+        } else {
+            pressureFactor = GasPressure.getPressureFactor(fluid);
         }
     }
 
@@ -71,7 +76,7 @@ public class GasPressureHandler {
             currentPressure = 0;
             return;
         }
-        currentPressure = (float) gasAmountDm3 / tankBlocks;
+        currentPressure = gasAmountDm3 * pressureFactor / tankBlocks;
     }
 
     public boolean tickRupture(Level level, BlockPos controllerPos, int width, int height) {

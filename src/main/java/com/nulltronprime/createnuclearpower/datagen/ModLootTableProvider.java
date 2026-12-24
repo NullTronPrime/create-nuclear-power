@@ -38,6 +38,8 @@ public class ModLootTableProvider extends LootTableProvider {
             dropSelf(ModBlocks.GAS_TANK.get());
             dropSelf(ModBlocks.GAS_PIPE.get());
             dropSelf(ModBlocks.GAS_PUMP.get());
+            dropSelf(ModBlocks.CREATIVE_GAS_TANK.get());
+            dropSelf(ModBlocks.REACTION_CHAMBER.get());
         }
 
         @Override
@@ -47,7 +49,9 @@ public class ModLootTableProvider extends LootTableProvider {
                     ModBlocks.EXAMPLE_BLOCK.get(),
                     ModBlocks.GAS_TANK.get(),
                     ModBlocks.GAS_PIPE.get(),
-                    ModBlocks.GAS_PUMP.get()
+                    ModBlocks.GAS_PUMP.get(),
+                    ModBlocks.CREATIVE_GAS_TANK.get(),
+                    ModBlocks.REACTION_CHAMBER.get()
             );
         }
     }

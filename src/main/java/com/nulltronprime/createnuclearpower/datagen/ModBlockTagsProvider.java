@@ -30,6 +30,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 .add(ModBlocks.EXAMPLE_BLOCK.get())
                 .add(ModBlocks.GAS_TANK.get())
                 .add(ModBlocks.GAS_PIPE.get())
-                .add(ModBlocks.GAS_PUMP.get());
+                .add(ModBlocks.GAS_PUMP.get())
+                .add(ModBlocks.CREATIVE_GAS_TANK.get())
+                .add(ModBlocks.REACTION_CHAMBER.get());
     }
 }

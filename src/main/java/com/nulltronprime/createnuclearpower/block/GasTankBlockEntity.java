@@ -1,6 +1,5 @@
 package com.nulltronprime.createnuclearpower.block;
 
-import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.gas.GasPressureHandler;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
@@ -110,16 +109,12 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         FluidStack existing = tankInventory.getFluid().copy();
         boolean wasGas = getGasHandler().isHoldingGas() ||
                 (!existing.isEmpty() && existing.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES));
-        CreateNuclearPower.LOGGER.info("applyFluidTankSize: blocks={} wasGas={} existing={}({}) cap={}",
-                blocks, wasGas, existing.getHoverName().getString(), existing.getAmount(), tankInventory.getCapacity());
         if (wasGas) {
             tankInventory = createGasTank();
             if (!existing.isEmpty())
                 tankInventory.setFluid(existing);
-            CreateNuclearPower.LOGGER.info("applyFluidTankSize: set gas tank, newCap={}", tankInventory.getCapacity());
         } else {
             super.applyFluidTankSize(blocks);
-            CreateNuclearPower.LOGGER.info("applyFluidTankSize: set liquid tank, newCap={}", tankInventory.getCapacity());
         }
         updateGasState();
     }
@@ -135,10 +130,6 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
             boolean nowHolding = gh.isHoldingGas();
             int blocks = getTotalTankSize();
 
-            int oldCapacity = tankInventory.getCapacity();
-            CreateNuclearPower.LOGGER.info("updateGasState: fluid={}({}) wasHolding={} nowHolding={} blocks={} oldCapacity={} controller={}",
-                    fluid.getHoverName().getString(), fluid.getAmount(), wasHolding, nowHolding, blocks, oldCapacity, isController());
-
             if (nowHolding) {
                 int dm3 = fluid.getAmount() / 1000;
                 gh.setGasAmount(dm3, blocks);
@@ -147,7 +138,6 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
                     tankInventory = createGasTank();
                     if (!held.isEmpty())
                         tankInventory.setFluid(held);
-                    CreateNuclearPower.LOGGER.info("updateGasState: transitioned to GAS mode, newCapacity={}", tankInventory.getCapacity());
                 }
             } else if (wasHolding) {
                 if (blocks > 0) {
@@ -160,10 +150,6 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
                             preserve.setAmount(cap);
                         tankInventory.setFluid(preserve);
                     }
-                    CreateNuclearPower.LOGGER.info("updateGasState: transitioned to LIQUID mode, newCapacity={}, preserve={}({})",
-                            tankInventory.getCapacity(), preserve.getHoverName().getString(), preserve.getAmount());
-                } else {
-                    CreateNuclearPower.LOGGER.info("updateGasState: transitioned to LIQUID mode, blocks=0");
                 }
             }
         } finally {
@@ -182,8 +168,6 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
 
     @Override
     protected void onFluidStackChanged(FluidStack newFluidStack) {
-        CreateNuclearPower.LOGGER.info("onFluidStackChanged: fluid={}({}) controller={}",
-                newFluidStack.getHoverName().getString(), newFluidStack.getAmount(), isController());
         super.onFluidStackChanged(newFluidStack);
         updateGasState();
         if (!level.isClientSide && isController()) {

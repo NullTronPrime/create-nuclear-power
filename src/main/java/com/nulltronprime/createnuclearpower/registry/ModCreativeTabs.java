@@ -34,6 +34,7 @@ public class ModCreativeTabs {
                                 output.accept(ModItems.HYDROGEN_GAS_BUCKET.get());
                                 output.accept(ModItems.NITROGEN_GAS_BUCKET.get());
                                 output.accept(ModItems.NITROGEN_DIOXIDE_GAS_BUCKET.get());
+                                output.accept(ModItems.URANIUM_HEXAFLUORIDE_GAS_BUCKET.get());
                                 output.accept(ModItems.ZIRCONIUM_SILICATE_DUST.get());
                                 output.accept(ModItems.CADMIUM_DUST.get());
                                 output.accept(ModItems.CALCIUM_FLUORIDE_DUST.get());

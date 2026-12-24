@@ -32,11 +32,16 @@ public class ModLanguageProvider extends LanguageProvider {
         add("create_nuclear_power.gas_tank_tooltip.gas", "Gas");
         add("create_nuclear_power.reaction_chamber", "Reaction Chamber");
         add("create_nuclear_power.reaction_chamber.empty", "Empty");
+        add("create_nuclear_power.reaction_chamber.pressure", "Pressure: %s / %s kPa");
+        add("create_nuclear_power.reaction_chamber.volume", "Volume: %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.gas", "Gas: %s / %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.reacting", "Reacting: %s (%s%%)");
 
         add("fluid.create_nuclear_power.fluorine_gas", "Fluorine Gas");
         add("fluid.create_nuclear_power.hydrogen_gas", "Hydrogen Gas");
         add("fluid.create_nuclear_power.nitrogen_gas", "Nitrogen Gas");
         add("fluid.create_nuclear_power.nitrogen_dioxide_gas", "Nitrogen Dioxide");
+        add("fluid.create_nuclear_power.uranium_hexafluoride_gas", "Uranium Hexafluoride Gas");
 
         add("fluid.create_nuclear_power.gas", "Gas");
 
@@ -44,5 +49,17 @@ public class ModLanguageProvider extends LanguageProvider {
         addItem(ModItems.HYDROGEN_GAS_BUCKET, "Hydrogen Gas Bucket");
         addItem(ModItems.NITROGEN_GAS_BUCKET, "Nitrogen Gas Bucket");
         addItem(ModItems.NITROGEN_DIOXIDE_GAS_BUCKET, "Nitrogen Dioxide Gas Bucket");
+        addItem(ModItems.URANIUM_HEXAFLUORIDE_GAS_BUCKET, "Uranium Hexafluoride Gas Bucket");
+
+        addItem(ModItems.ZIRCONIUM_SILICATE_DUST, "Zirconium Silicate Dust");
+        addItem(ModItems.CADMIUM_DUST, "Cadmium Dust");
+        addItem(ModItems.CALCIUM_FLUORIDE_DUST, "Calcium Fluoride Dust");
+        addItem(ModItems.CALCIUM_SULFATE_DUST, "Calcium Sulfate Dust");
+        addItem(ModItems.CRUSHED_INDIUM, "Crushed Indium");
+        addItem(ModItems.LITHIUM_NITRATE, "Lithium Nitrate");
+        addItem(ModItems.URANIUM_DIOXIDE_POWDER, "Uranium Dioxide Powder");
+        addItem(ModItems.URANIUM_TETRAFLUORIDE_POWDER, "Uranium Tetrafluoride Powder");
+        addItem(ModItems.URANIUM_TRIOXIDE_POWDER, "Uranium Trioxide Powder");
+        addItem(ModItems.URANYL_NITRATE, "Uranyl Nitrate");
     }
 }

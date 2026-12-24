@@ -1,0 +1,20 @@
+{
+  "gases": [
+    {
+      "amount": 1000,
+      "fluid": "create_nuclear_power:fluorine_gas"
+    }
+  ],
+  "item": {
+    "item": "create_nuclear_power:uranium_tetrafluoride_powder"
+  },
+  "results": {
+    "gases": [
+      {
+        "amount": 1000,
+        "fluid": "create_nuclear_power:uranium_hexafluoride_gas"
+      }
+    ]
+  },
+  "time": 100
+}

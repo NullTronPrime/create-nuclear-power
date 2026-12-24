@@ -75,6 +75,10 @@ public class ModItems {
             ITEMS.register("nitrogen_dioxide_gas_bucket",
                     () -> new GasBucketItem(ModFluids.NITROGEN_DIOXIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
 
+    public static final DeferredItem<GasBucketItem> URANIUM_HEXAFLUORIDE_GAS_BUCKET =
+            ITEMS.register("uranium_hexafluoride_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.URANIUM_HEXAFLUORIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
     // Dusts and powders
     public static final DeferredItem<Item> ZIRCONIUM_SILICATE_DUST = ITEMS.registerSimpleItem(
             "zirconium_silicate_dust",

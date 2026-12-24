@@ -34,6 +34,9 @@ public class ModDatagen {
         generator.addProvider(event.includeServer(),
                 new ModRecipeProvider(output, lookupProvider));
 
+        generator.addProvider(event.includeServer(),
+                new ReactionChamberRecipeProvider(output));
+
         ModBlockTagsProvider blockTags = new ModBlockTagsProvider(output, lookupProvider, event.getExistingFileHelper());
         generator.addProvider(event.includeServer(), blockTags);
         generator.addProvider(event.includeServer(),

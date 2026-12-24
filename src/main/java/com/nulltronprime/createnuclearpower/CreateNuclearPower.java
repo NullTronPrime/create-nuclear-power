@@ -6,6 +6,7 @@ import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
 import com.nulltronprime.createnuclearpower.client.CNPClient;
 import com.nulltronprime.createnuclearpower.client.CNPModels;
 import com.nulltronprime.createnuclearpower.client.GasPumpRenderer;
+import com.nulltronprime.createnuclearpower.client.ReactionChamberRenderer;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
 import com.nulltronprime.createnuclearpower.registry.ModCreativeTabs;
@@ -75,6 +76,8 @@ public class CreateNuclearPower {
                 com.nulltronprime.createnuclearpower.client.GasTankRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.GAS_PUMP.get(),
                 GasPumpRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.REACTION_CHAMBER.get(),
+                ReactionChamberRenderer::new);
     }
 
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {

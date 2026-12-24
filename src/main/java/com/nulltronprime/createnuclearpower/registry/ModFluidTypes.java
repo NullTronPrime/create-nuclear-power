@@ -32,6 +32,9 @@ public class ModFluidTypes {
     public static final DeferredHolder<FluidType, FluidType> NITROGEN_DIOXIDE_GAS =
             FLUID_TYPES.register("nitrogen_dioxide_gas", () -> createGasType("nitrogen_dioxide_gas", 0xC08B4513));
 
+    public static final DeferredHolder<FluidType, FluidType> URANIUM_HEXAFLUORIDE_GAS =
+            FLUID_TYPES.register("uranium_hexafluoride_gas", () -> createGasType("uranium_hexafluoride_gas", 0xE8F0F0FF));
+
     private static FluidType createGasType(String name, int tint) {
         String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;
         return new FluidType(FluidType.Properties.create()

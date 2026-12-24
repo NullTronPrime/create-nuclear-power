@@ -23,6 +23,8 @@ public class ModFluids {
     public static DeferredHolder<Fluid, BaseFlowingFluid> NITROGEN_GAS_FLOWING;
     public static DeferredHolder<Fluid, BaseFlowingFluid> NITROGEN_DIOXIDE_GAS;
     public static DeferredHolder<Fluid, BaseFlowingFluid> NITROGEN_DIOXIDE_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> URANIUM_HEXAFLUORIDE_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> URANIUM_HEXAFLUORIDE_GAS_FLOWING;
 
     static {
         FLUORINE_GAS = registerGasPair("fluorine_gas", ModFluidTypes.FLUORINE_GAS,
@@ -40,6 +42,11 @@ public class ModFluids {
         NITROGEN_DIOXIDE_GAS = registerGasPair("nitrogen_dioxide_gas", ModFluidTypes.NITROGEN_DIOXIDE_GAS,
                 () -> ModItems.NITROGEN_DIOXIDE_GAS_BUCKET.get());
         NITROGEN_DIOXIDE_GAS_FLOWING = NITROGEN_DIOXIDE_GAS;
+
+        URANIUM_HEXAFLUORIDE_GAS = registerGasPair("uranium_hexafluoride_gas",
+                ModFluidTypes.URANIUM_HEXAFLUORIDE_GAS,
+                () -> ModItems.URANIUM_HEXAFLUORIDE_GAS_BUCKET.get());
+        URANIUM_HEXAFLUORIDE_GAS_FLOWING = URANIUM_HEXAFLUORIDE_GAS;
     }
 
     private static DeferredHolder<Fluid, BaseFlowingFluid> registerGasPair(
