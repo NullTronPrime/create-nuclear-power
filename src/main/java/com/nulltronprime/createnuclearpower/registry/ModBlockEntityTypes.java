@@ -1,8 +1,12 @@
 package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
+import com.nulltronprime.createnuclearpower.block.CentrifugeBaseBlockEntity;
+import com.nulltronprime.createnuclearpower.block.CentrifugeCylinderBlockEntity;
+import com.nulltronprime.createnuclearpower.block.CentrifugeManifoldBlockEntity;
 import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPipeBlockEntity;
+import com.nulltronprime.createnuclearpower.block.AndesiteCentrifugeBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
@@ -32,6 +36,11 @@ public class ModBlockEntityTypes {
                     () -> BlockEntityType.Builder.of(GasPumpBlockEntity::new,
                             ModBlocks.GAS_PUMP.get()).build(null));
 
+    public static final Supplier<BlockEntityType<AndesiteCentrifugeBlockEntity>> ANDESITE_CENTRIFUGE =
+            BLOCK_ENTITY_TYPES.register("andesite_centrifuge",
+                    () -> BlockEntityType.Builder.of(AndesiteCentrifugeBlockEntity::new,
+                            ModBlocks.ANDESITE_CENTRIFUGE.get()).build(null));
+
     public static final Supplier<BlockEntityType<CreativeGasTankBlockEntity>> CREATIVE_GAS_TANK =
             BLOCK_ENTITY_TYPES.register("creative_gas_tank",
                     () -> BlockEntityType.Builder.of(CreativeGasTankBlockEntity::new,
@@ -41,4 +50,19 @@ public class ModBlockEntityTypes {
             BLOCK_ENTITY_TYPES.register("reaction_chamber",
                     () -> BlockEntityType.Builder.of(ReactionChamberBlockEntity::new,
                             ModBlocks.REACTION_CHAMBER.get()).build(null));
+
+    public static final Supplier<BlockEntityType<CentrifugeBaseBlockEntity>> CENTRIFUGE_BASE =
+            BLOCK_ENTITY_TYPES.register("centrifuge_base",
+                    () -> BlockEntityType.Builder.of(CentrifugeBaseBlockEntity::new,
+                            ModBlocks.CENTRIFUGE_BASE.get()).build(null));
+
+    public static final Supplier<BlockEntityType<CentrifugeCylinderBlockEntity>> CENTRIFUGE_CYLINDER =
+            BLOCK_ENTITY_TYPES.register("centrifuge_cylinder",
+                    () -> BlockEntityType.Builder.of(CentrifugeCylinderBlockEntity::new,
+                            ModBlocks.CENTRIFUGE_CYLINDER.get()).build(null));
+
+    public static final Supplier<BlockEntityType<CentrifugeManifoldBlockEntity>> CENTRIFUGE_MANIFOLD =
+            BLOCK_ENTITY_TYPES.register("centrifuge_manifold",
+                    () -> BlockEntityType.Builder.of(CentrifugeManifoldBlockEntity::new,
+                            ModBlocks.CENTRIFUGE_MANIFOLD.get()).build(null));
 }

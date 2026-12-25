@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "create_nuclear_power:block/gas_pipe",
+    "1": "create_nuclear_power:block/gas_pipe"
+  },
+  "elements": [
+    {"name": "ring", "from": [2.0, 3.4, 3.4], "to": [4.0, 12.6, 12.6], "faces": {"north": {"uv": [15.75, 1.25, 16.0, 2.375], "texture": "#1"}, "south": {"uv": [15.75, 1.25, 16.0, 2.375], "texture": "#1"}, "east": {"uv": [12.5, 1.25, 13.625, 2.375], "texture": "#1"}, "west": {"uv": [12.5, 1.25, 13.625, 2.375], "texture": "#1"}, "up": {"uv": [15.75, 1.25, 16.0, 2.375], "texture": "#1"}, "down": {"uv": [15.75, 1.25, 16.0, 2.375], "texture": "#1"}}}
+  ]
+}

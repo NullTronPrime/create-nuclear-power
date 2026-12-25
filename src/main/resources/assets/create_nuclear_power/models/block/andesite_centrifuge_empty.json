@@ -1,0 +1,5 @@
+{
+  "textures": {
+    "particle": "create_nuclear_power:block/andesite_centrifuge_particle"
+  }
+}

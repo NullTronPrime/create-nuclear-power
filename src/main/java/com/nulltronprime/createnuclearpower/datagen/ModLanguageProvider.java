@@ -21,8 +21,12 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(ModBlocks.GAS_TANK, "Gas Tank");
         addBlock(ModBlocks.GAS_PIPE, "Gas Pipe");
         addBlock(ModBlocks.GAS_PUMP, "Gas Pump");
+        addBlock(ModBlocks.ANDESITE_CENTRIFUGE, "Andesite Centrifuge");
         addBlock(ModBlocks.CREATIVE_GAS_TANK, "Creative Gas Tank");
         addBlock(ModBlocks.REACTION_CHAMBER, "Reaction Chamber");
+        addBlock(ModBlocks.CENTRIFUGE_BASE, "Centrifuge Base");
+        addBlock(ModBlocks.CENTRIFUGE_CYLINDER, "Centrifuge Cylinder");
+        addBlock(ModBlocks.CENTRIFUGE_MANIFOLD, "Centrifuge Manifold");
 
         addItem(ModItems.EXAMPLE_GEM,     "Example Gem");
         addItem(ModItems.EXAMPLE_RAW_ORE, "Raw Example Ore");

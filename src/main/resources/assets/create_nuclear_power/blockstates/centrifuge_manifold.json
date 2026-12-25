@@ -1,0 +1,88 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "create_nuclear_power:block/centrifuge_manifold"
+      }
+    },
+    {
+      "apply": {
+        "model": "create:block/fluid_pipe/casing"
+      }
+    },
+    {
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/up"
+      }
+    },
+    {
+      "apply": {
+        "model": "create:block/fluid_pipe/rim/up"
+      }
+    },
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/east"
+      }
+    },
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/west"
+      }
+    },
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/rim/east"
+      }
+    },
+    {
+      "when": {
+        "axis": "x"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/rim/west"
+      }
+    },
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/north"
+      }
+    },
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/connection/south"
+      }
+    },
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/rim/north"
+      }
+    },
+    {
+      "when": {
+        "axis": "z"
+      },
+      "apply": {
+        "model": "create:block/fluid_pipe/rim/south"
+      }
+    }
+  ]
+}

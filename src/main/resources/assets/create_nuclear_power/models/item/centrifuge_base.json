@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "children": {
+    "0": {
+      "parent": "create_nuclear_power:block/centrifuge_base"
+    },
+    "1": {
+      "parent": "create:block/cogwheel_shaftless"
+    }
+  }
+}

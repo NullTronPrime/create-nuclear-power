@@ -29,7 +29,11 @@ public class ModCreativeTabs {
                                 output.accept(ModItems.CREATIVE_GAS_TANK_ITEM.get());
                                 output.accept(ModItems.GAS_PIPE_ITEM.get());
                                 output.accept(ModItems.GAS_PUMP_ITEM.get());
+                                output.accept(ModItems.ANDESITE_CENTRIFUGE_ITEM.get());
                                 output.accept(ModItems.REACTION_CHAMBER_ITEM.get());
+                                output.accept(ModItems.CENTRIFUGE_BASE_ITEM.get());
+                                output.accept(ModItems.CENTRIFUGE_CYLINDER_ITEM.get());
+                                output.accept(ModItems.CENTRIFUGE_MANIFOLD_ITEM.get());
                                 output.accept(ModItems.FLUORINE_GAS_BUCKET.get());
                                 output.accept(ModItems.HYDROGEN_GAS_BUCKET.get());
                                 output.accept(ModItems.NITROGEN_GAS_BUCKET.get());

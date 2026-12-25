@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "0": "create_nuclear_power:block/andesite_centrifuge",
+    "particle": "create_nuclear_power:block/andesite_centrifuge_particle",
+    "1": "create:block/andesite_casing"
+  },
+  "elements": [
+    {"name": "drum_base", "from": [1.0, 0.0, 1.0], "to": [8.0, 8.0, 8.0], "faces": {"north": {"uv": [9.0, 8.0, 16.0, 16.0], "texture": "#1"}, "west": {"uv": [0.0, 8.0, 7.0, 16.0], "texture": "#1"}, "down": {"uv": [0.0, 9.0, 7.0, 16.0], "texture": "#1", "cullface": "down"}}},
+    {"name": "drum_base", "from": [1.0, 0.0, 8.0], "to": [8.0, 8.0, 15.0], "faces": {"south": {"uv": [0.0, 8.0, 7.0, 16.0], "texture": "#1"}, "west": {"uv": [9.0, 8.0, 16.0, 16.0], "texture": "#1"}, "down": {"uv": [0.0, 0.0, 7.0, 7.0], "texture": "#1", "cullface": "down"}}},
+    {"name": "drum_base", "from": [1.0, 8.0, 1.0], "to": [8.0, 16.0, 8.0], "faces": {"north": {"uv": [9.0, 0.0, 16.0, 8.0], "texture": "#1"}, "west": {"uv": [0.0, 0.0, 7.0, 8.0], "texture": "#1"}, "up": {"uv": [0.0, 0.0, 7.0, 7.0], "texture": "#1", "cullface": "up"}}},
+    {"name": "drum_base", "from": [1.0, 8.0, 8.0], "to": [8.0, 16.0, 15.0], "faces": {"south": {"uv": [0.0, 0.0, 7.0, 8.0], "texture": "#1"}, "west": {"uv": [9.0, 0.0, 16.0, 8.0], "texture": "#1"}, "up": {"uv": [0.0, 9.0, 7.0, 16.0], "texture": "#1", "cullface": "up"}}},
+    {"name": "drum_base", "from": [8.0, 0.0, 1.0], "to": [15.0, 8.0, 8.0], "faces": {"north": {"uv": [0.0, 8.0, 7.0, 16.0], "texture": "#1"}, "east": {"uv": [9.0, 8.0, 16.0, 16.0], "texture": "#1"}, "down": {"uv": [9.0, 9.0, 16.0, 16.0], "texture": "#1", "cullface": "down"}}},
+    {"name": "drum_base", "from": [8.0, 0.0, 8.0], "to": [15.0, 8.0, 15.0], "faces": {"south": {"uv": [9.0, 8.0, 16.0, 16.0], "texture": "#1"}, "east": {"uv": [0.0, 8.0, 7.0, 16.0], "texture": "#1"}, "down": {"uv": [9.0, 0.0, 16.0, 7.0], "texture": "#1", "cullface": "down"}}},
+    {"name": "drum_base", "from": [8.0, 8.0, 1.0], "to": [15.0, 16.0, 8.0], "faces": {"north": {"uv": [0.0, 0.0, 7.0, 8.0], "texture": "#1"}, "east": {"uv": [9.0, 0.0, 16.0, 8.0], "texture": "#1"}, "up": {"uv": [9.0, 0.0, 16.0, 7.0], "texture": "#1", "cullface": "up"}}},
+    {"name": "drum_base", "from": [8.0, 8.0, 8.0], "to": [15.0, 16.0, 15.0], "faces": {"south": {"uv": [9.0, 0.0, 16.0, 8.0], "texture": "#1"}, "east": {"uv": [0.0, 0.0, 7.0, 8.0], "texture": "#1"}, "up": {"uv": [9.0, 9.0, 16.0, 16.0], "texture": "#1", "cullface": "up"}}},
+    {"name": "bearing", "from": [2.0, 16.0, 2.0], "to": [14.0, 16.05, 14.0], "faces": {"up": {"uv": [0.0, 0.0, 6.0, 6.0], "texture": "#0"}}},
+    {"name": "arm_foot", "from": [0.0, 14.0, 5.5], "to": [1.0, 15.9, 10.5], "faces": {"north": {"uv": [15.0, 2.5, 15.5, 3.5], "texture": "#0"}, "south": {"uv": [15.0, 2.5, 15.5, 3.5], "texture": "#0"}, "west": {"uv": [11.0, 6.5, 13.5, 7.5], "texture": "#0", "cullface": "west"}, "up": {"uv": [15.5, 0.0, 16.0, 2.5], "texture": "#0"}, "down": {"uv": [15.5, 2.5, 16.0, 5.0], "texture": "#0"}}},
+    {"name": "joint", "from": [0.0, 0.0, 2.0], "to": [1.0, 5.0, 14.0], "faces": {"north": {"uv": [15.0, 0.0, 15.5, 2.5], "texture": "#0"}, "south": {"uv": [15.0, 0.0, 15.5, 2.5], "texture": "#0"}, "up": {"uv": [6.0, 0.0, 6.5, 6.0], "texture": "#0"}, "down": {"uv": [6.5, 0.0, 7.0, 6.0], "texture": "#0", "cullface": "down"}}},
+    {"name": "output", "from": [3.0, 3.0, 0.0], "to": [13.0, 13.0, 1.0], "faces": {"north": {"uv": [7.0, 0.0, 12.0, 5.0], "texture": "#0", "cullface": "north"}, "east": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}, "west": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}, "up": {"uv": [0.0, 7.5, 5.0, 8.0], "texture": "#0"}, "down": {"uv": [0.0, 7.5, 5.0, 8.0], "texture": "#0"}}},
+    {"name": "output", "from": [3.0, 3.0, 15.0], "to": [13.0, 13.0, 16.0], "faces": {"south": {"uv": [7.0, 0.0, 12.0, 5.0], "texture": "#0", "cullface": "south"}, "east": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}, "west": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}, "up": {"uv": [0.0, 7.5, 5.0, 8.0], "texture": "#0"}, "down": {"uv": [0.0, 7.5, 5.0, 8.0], "texture": "#0"}}},
+    {"name": "input", "from": [15.0, 3.0, 3.0], "to": [16.0, 13.0, 13.0], "faces": {"north": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}, "south": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}, "east": {"uv": [7.0, 0.0, 12.0, 5.0], "texture": "#0", "cullface": "east"}, "up": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}, "down": {"uv": [13.5, 0.0, 14.0, 5.0], "texture": "#0"}}}
+  ]
+}

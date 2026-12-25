@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "bottom=true,top=true": {
+      "model": "create_nuclear_power:block/centrifuge_cylinder_single"
+    },
+    "bottom=true,top=false": {
+      "model": "create_nuclear_power:block/centrifuge_cylinder_bottom"
+    },
+    "bottom=false,top=false": {
+      "model": "create_nuclear_power:block/centrifuge_cylinder_middle"
+    },
+    "bottom=false,top=true": {
+      "model": "create_nuclear_power:block/centrifuge_cylinder_top"
+    }
+  }
+}

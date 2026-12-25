@@ -14,4 +14,7 @@ public class CNPModels {
     public static final PartialModel GAS_PUMP_COG = PartialModel.of(
         ResourceLocation.fromNamespaceAndPath(CreateNuclearPower.MOD_ID,
             "block/gas_pump/cog"));
+    public static final PartialModel CENTRIFUGE_ROTOR = PartialModel.of(
+        ResourceLocation.fromNamespaceAndPath(CreateNuclearPower.MOD_ID,
+            "block/centrifuge_rotor"));
 }

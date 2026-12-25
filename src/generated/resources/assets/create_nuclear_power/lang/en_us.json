@@ -1,4 +1,8 @@
 {
+  "block.create_nuclear_power.andesite_centrifuge": "Andesite Centrifuge",
+  "block.create_nuclear_power.centrifuge_base": "Centrifuge Base",
+  "block.create_nuclear_power.centrifuge_cylinder": "Centrifuge Cylinder",
+  "block.create_nuclear_power.centrifuge_manifold": "Centrifuge Manifold",
   "block.create_nuclear_power.creative_gas_tank": "Creative Gas Tank",
   "block.create_nuclear_power.example_block": "Example Block",
   "block.create_nuclear_power.example_ore": "Example Ore",

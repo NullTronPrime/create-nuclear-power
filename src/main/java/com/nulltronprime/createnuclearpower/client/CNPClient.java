@@ -23,6 +23,7 @@ public class CNPClient {
         event.register(new ModelResourceLocation(CNPModels.BLAZE_HEAT_SUPER_NUCLEAR.modelLocation(), "standalone"));
         event.register(new ModelResourceLocation(CNPModels.BLAZE_HEAT_SUPER_NUCLEAR_ACTIVE.modelLocation(), "standalone"));
         event.register(new ModelResourceLocation(CNPModels.GAS_PUMP_COG.modelLocation(), "standalone"));
+        event.register(new ModelResourceLocation(CNPModels.CENTRIFUGE_ROTOR.modelLocation(), "standalone"));
     }
 
     public static void onModelBake(ModelEvent.ModifyBakingResult event) {

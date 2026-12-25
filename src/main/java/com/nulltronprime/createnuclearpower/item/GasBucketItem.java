@@ -47,7 +47,8 @@ public class GasBucketItem extends BucketItem {
 
         BlockState state = level.getBlockState(pos);
         if (!state.is(ModBlocks.GAS_TANK.get()) && !state.is(ModBlocks.CREATIVE_GAS_TANK.get())
-                && !state.is(ModBlocks.REACTION_CHAMBER.get()) && !state.is(CREATIVE_TANK_KEY))
+                && !state.is(ModBlocks.REACTION_CHAMBER.get())
+                && !state.is(ModBlocks.CENTRIFUGE_MANIFOLD.get()) && !state.is(CREATIVE_TANK_KEY))
             return InteractionResult.FAIL;
 
         IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, context.getClickedFace());

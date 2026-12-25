@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "conditions": [
+            {
+              "block": "create_nuclear_power:andesite_centrifuge",
+              "condition": "minecraft:block_state_property",
+              "properties": {
+                "part": "cogs"
+              }
+            }
+          ],
+          "name": "create_nuclear_power:andesite_centrifuge"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "create_nuclear_power:blocks/andesite_centrifuge"
+}
