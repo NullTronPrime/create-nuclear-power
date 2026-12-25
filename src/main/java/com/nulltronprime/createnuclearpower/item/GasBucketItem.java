@@ -41,12 +41,6 @@ public class GasBucketItem extends BucketItem {
         this.gasFluid = content;
     }
 
-    /**
-     * NeoForge only gives the default bucket fluid wrapper to items whose exact
-     * class is {@link BucketItem}. Register the same wrapper for our gas bucket
-     * subclasses so Create's smart fluid pipes can use them as fluid filters
-     * and the Create item-fluid helpers can drain them.
-     */
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         for (Item item : BuiltInRegistries.ITEM) {
             if (item instanceof GasBucketItem) {

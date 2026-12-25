@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Reactor builder</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:Arial,sans-serif;font-size:14px;margin:10px}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:14px;margin:0 0 4px}
+fieldset{margin:8px 0;padding:4px 8px}label{margin-right:12px;white-space:nowrap}
+#work{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+table{border-collapse:collapse}td,th{border:1px solid #999;padding:2px 6px;text-align:left}
+.grid{user-select:none;touch-action:none}
+.grid td{width:32px;height:32px;padding:0;text-align:center;font-size:12px}
+#edit td{cursor:pointer}td.hot{outline:2px solid #000}
+.b0{background:#f0a030}.b1{background:#f8dc80}.b2{background:#b48ad0}.b3{background:#a8d0f0}.b4{background:#6fa0c8}
+.key{border:1px solid #999;padding:0 4px}
+tr.now{background:#ddd}#msg{color:#c00}.old{opacity:.5}
+@media(max-width:480px){.grid td{width:25px;height:25px;font-size:10px}}
+</style></head><body>
+<h1>Reactor builder</h1>
+<p>One block is a 20 cm cube. The blocks use the IAEA benchmark's constants, not the mod's own, which do not exist yet.</p>
+<div><label>Size: <select id="size"></select></label>
+<label>Start from: <select id="preset"><option value="">Choose...</option><option value="core">Example core</option><option value="rods">Example core, rods half in</option><option value="fill">All normal fuel</option><option value="empty">Empty</option></select></label>
+<label>Accuracy: <select id="m"><option value="1">Rough</option><option value="2" selected>Quick</option><option value="4">Better (under a second)</option><option value="6">Best (a few seconds)</option></select></label>
+<button id="undo">Undo</button> <button id="redo">Redo</button> <button id="copy">Copy layout</button> <button id="paste">Load layout</button></div>
+<fieldset><legend>Block to place</legend><div id="tools"></div></fieldset>
+<div><label><input type="checkbox" id="col"> Whole column</label><label><input type="checkbox" id="sym"> Place 4 at once</label><label><input type="checkbox" id="rim"> Water reflector all around</label></div>
+<p id="msg" role="alert"></p>
+<div id="work">
+<div><h2 id="et"></h2><table id="edit" class="grid"></table><p>Click or drag to place. Right-click removes.</p></div>
+<div><h2 id="ht"></h2><table id="heat" class="grid"></table><p>1.00 = average fuel block. Darker is hotter.<br>The hottest block has a thick border.</p></div>
+<div><div id="side"><h2>Result</h2><table id="stats"></table><p id="verdict" role="status"></p></div>
+<h2>Layers</h2><table id="layers"></table></div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const BLOCKS=[['0','A','Strong fuel','k alone 1.125'],['1','B','Normal fuel','k alone 1.059'],['2','R','Normal fuel + control rod','k alone 0.692'],['3','W','Water reflector',''],['4','X','Water + control rod',''],['.','','Empty','']];
+const LETTER=Object.fromEntries(BLOCKS.map(b=>[b[0],b[1]]));
+const NAME=Object.fromEntries(BLOCKS.map(b=>[b[0],b[2]]));
+const SIZES=[[7,7,4,'Tier 1: 7 x 7 x 4'],[9,9,6,'Tier 2: 9 x 9 x 6'],[13,13,8,'Tier 3: 13 x 13 x 8']];
+let s={nx:7,ny:7,nz:4,b:[]},z=1,tool='1',col=true,sym=true,rim=true,res=null,past=[],future=[],drag=null,seq=0,timer;
+const at=(x,y,l)=>(l*s.ny+y)*s.nx+x;
+function preset(kind){const {nx,ny,nz}=s,r=Math.min(nx,ny)/2;
+ s.b=Array.from({length:nx*ny*nz},(_,i)=>{const x=i%nx,y=Math.floor(i/nx)%ny,l=Math.floor(i/nx/ny);
+  if(kind=='empty')return '.';if(kind=='fill')return '1';
+  const cx=(nx-1)/2,cy=(ny-1)/2,d=Math.hypot(x-cx,y-cy);if(d>r)return '3';
+  const rod=Math.abs(x-cx)%4==0&&Math.abs(y-cy)%4==0&&d<r-1;
+  if(kind=='rods'&&rod&&l>=nz/2)return '2';return d>r-1.3?'0':'1';});}
+function snap(){return JSON.stringify([s.nx,s.ny,s.nz,s.b.join('')]);}
+function restore(t){const [a,b,c,d]=JSON.parse(t);
+ if(![a,b,c].every(Number.isInteger)||a<1||b<1||a>13||b>13||c<1||c>8||typeof d!='string'||d.length!=a*b*c||/[^0-4.]/.test(d))throw 0;
+ s={nx:a,ny:b,nz:c,b:[...d]};z=Math.min(z,c-1);res=null;const i=SIZES.findIndex(q=>q[0]==a&&q[1]==b&&q[2]==c);$('size').value=i;}
+function keep(){past.push(snap());if(past.length>200)past.shift();future=[];}
+function changed(){try{localStorage.setItem('reactor',snap());}catch{}draw();clearTimeout(timer);timer=setTimeout(solve,120);}
+function place(x,y,v){const xs=sym?[[x,y],[s.nx-1-x,y],[x,s.ny-1-y],[s.nx-1-x,s.ny-1-y]]:[[x,y]];let hit=false;
+ for(const [a,b] of xs)for(let l=col?0:z;l<(col?s.nz:z+1);l++){const i=at(a,b,l);if(s.b[i]!=v){s.b[i]=v;hit=true;}}
+ if(hit)changed();}
+function heat(t){const p=[[255,255,255],[255,190,150],[230,100,50],[130,30,0]],u=Math.min(.9999,Math.max(0,t))*3,i=Math.floor(u),f=u-i;return p[i].map((c,j)=>Math.round(c+(p[i+1][j]-c)*f));}
+function draw(){
+ for(const b of ['col','sym','rim'])$(b).checked={col,sym,rim}[b];
+ document.querySelectorAll('#tools input').forEach(b=>b.checked=b.value==tool);
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+ $('et').textContent=`Blocks, layer ${z+1} of ${s.nz}`;$('ht').textContent=`Power, layer ${z+1} of ${s.nz}`;
+ const max=res?Math.max(...res.power):1;
+ let e='',h='';
+ for(let y=0;y<s.ny;y++){e+='<tr>';h+='<tr>';for(let x=0;x<s.nx;x++){const i=at(x,y,z),v=s.b[i],p=res?res.power[i]:0,fuel=v<'3'&&v!='.';
+  e+=`<td class="${v=='.'?'':'b'+v}" data-x="${x}" data-y="${y}" title="${NAME[v]}">${LETTER[v]}</td>`;
+  if(fuel&&res){const t=p/max;h+=`<td class="${p==max?'hot':''}" style="background:rgb(${heat(t)});color:${t>.6?'#fff':'#000'}" title="Column ${x+1}, row ${y+1}, layer ${z+1}: ${p.toFixed(3)} x average">${p.toFixed(2)}</td>`;}
+  else h+=`<td title="${NAME[v]}"></td>`;}}
+ $('edit').innerHTML=e;$('heat').innerHTML=h;
+ const lp=Array.from({length:s.nz},(_,l)=>{let a=0,n=0;for(let i=l*s.nx*s.ny;i<(l+1)*s.nx*s.ny;i++)if(s.b[i]<'3'&&s.b[i]!='.'){n++;a+=res?res.power[i]:0;}return n?a/n:0;});
+ $('layers').innerHTML='<tr><th>Layer</th><th>Power</th></tr>'+lp.map((p,l)=>`<tr class="${l==z?'now':''}"><td><label><input type="radio" name="layer" value="${l}" ${l==z?'checked':''}> ${l+1}${l==s.nz-1?' (top)':l==0?' (bottom)':''}</label></td><td>${res?p.toFixed(2):'-'}</td></tr>`).reverse().join('');
+}
+async function solve(){const me=++seq;$('side').classList.add('old');$('heat').classList.add('old');
+ let r,text;try{r=await fetch('/solve',{method:'POST',body:[s.nx,s.ny,s.nz,$('m').value,rim?1:0,s.b.join('')].join(' ')});text=await r.text();}
+ catch{r=null;text='The solver is not running. Start it again with gradlew reactorBuilder.';}
+ if(me!=seq)return;$('side').classList.remove('old');$('heat').classList.remove('old');
+ if(!r||!r.ok){res=null;$('msg').textContent=text;$('verdict').textContent='';$('stats').innerHTML='';draw();return;}
+ res=JSON.parse(text);$('msg').textContent='';
+ const rho=(res.k-1)/res.k*1e5;
+ $('verdict').textContent=Math.abs(rho)<50?'Almost exactly steady.':rho>0?'Above 1: power grows until rods or heat stop it.':'Below 1: the reaction dies out.';
+ const max=Math.max(...res.power),i=res.power.indexOf(max),f=s.b.filter(v=>v<'3'&&v!='.').length;
+ const limit={'7,7,4':16,'9,9,6':64,'13,13,8':192}[[s.nx,s.ny,s.nz]];
+ const rows=[['k',`<b>${res.k.toFixed(5)}</b>`],['Reactivity',(rho>0?'+':'')+rho.toFixed(0)+' pcm'],['Hottest block',max.toFixed(2)+' x average'],['Where',`column ${i%s.nx+1}, row ${Math.floor(i/s.nx)%s.ny+1}, layer ${Math.floor(i/s.nx/s.ny)+1}`],['Fuel blocks',f+(limit?` (planned limit ${limit})`:'')],['Solve time',res.ms<1000?res.ms.toFixed(0)+' ms':(res.ms/1000).toFixed(1)+' s'],['Cells',res.cells.toLocaleString('en')]];
+ $('stats').innerHTML=rows.map(q=>`<tr><td>${q[0]}</td><td>${q[1]}</td></tr>`).join('');draw();}
+$('tools').innerHTML=BLOCKS.map(b=>`<label><input type="radio" name="tool" value="${b[0]}"> ${b[1]?`<span class="key b${b[0]}">${b[1]}</span> `:''}${b[2]}${b[3]?` (${b[3]})`:''}</label>`).join(' ');
+$('tools').onchange=e=>{tool=e.target.value;};
+$('size').innerHTML=SIZES.map((q,i)=>`<option value="${i}">${q[3]}</option>`).join('');
+$('size').onchange=e=>{keep();const q=SIZES[e.target.value];Object.assign(s,{nx:q[0],ny:q[1],nz:q[2]});z=q[2]>>1;res=null;preset('core');changed();};
+$('preset').onchange=e=>{if(!e.target.value)return;keep();preset(e.target.value);e.target.value='';changed();};
+$('col').onclick=()=>{col=!col;draw();};$('sym').onclick=()=>{sym=!sym;draw();};$('rim').onclick=()=>{rim=!rim;changed();};$('m').onchange=solve;
+$('layers').onchange=e=>{z=+e.target.value;draw();document.querySelector('#layers :checked').focus();};
+function cell(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('#edit td');}
+$('edit').onpointerdown=e=>{const c=cell(e);if(!c)return;e.preventDefault();keep();drag=e.button==2?'.':tool;place(+c.dataset.x,+c.dataset.y,drag);};
+onpointermove=e=>{if(drag===null)return;const c=cell(e);if(c)place(+c.dataset.x,+c.dataset.y,drag);};
+onpointerup=onpointercancel=()=>drag=null;$('edit').oncontextmenu=e=>e.preventDefault();
+function step(from,to){if(!from.length)return;to.push(snap());restore(from.pop());changed();}
+$('undo').onclick=()=>step(past,future);$('redo').onclick=()=>step(future,past);
+onkeydown=e=>{if(e.ctrlKey&&e.key=='z'){e.preventDefault();step(past,future);}if(e.ctrlKey&&e.key=='y'){e.preventDefault();step(future,past);}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(snap());$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy layout',1500);}catch{prompt('Copy this layout:',snap());}};
+$('paste').onclick=()=>{const t=prompt('Paste a layout:');if(!t)return;const before=snap();try{restore(t);past.push(before);future=[];changed();}catch{$('msg').textContent='That is not a layout from this page.';}};
+preset('core');try{const t=localStorage.getItem('reactor');if(t)restore(t);}catch{}
+$('size').value=SIZES.findIndex(q=>q[0]==s.nx&&q[2]==s.nz);changed();
+</script></body></html>

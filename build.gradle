@@ -36,7 +36,6 @@ java {
 }
 
 neoForge {
-    // NeoForge version for Minecraft 1.21.1
     version = project.neo_version
 
     parchment {
@@ -91,15 +90,10 @@ dependencies {
     implementation "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6"
     implementation "maven.modrinth:geckolib:k7D9pAsm"
 
-    // Example optional mod dependency (JEI):
-    // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"
-    // localRuntime "mezz.jei:jei-${mc_version}-neoforge:${jei_version}"
 }
 
-// Mixin annotation processor for compile-time mixin generation
 def mixinVersion = "0.15.2+mixin.0.8.7"
 configurations {
-    // ensure mixin AP has the same classpath as the main mod
     annotationProcessor.extendsFrom compileOnly, runtimeClasspath
 }
 dependencies {
@@ -150,4 +144,48 @@ publishing {
             url "file://${project.projectDir}/repo"
         }
     }
+}
+
+def reactorBuilderDir = file('tools/reactor-builder')
+
+tasks.register('compileReactorBuilder', JavaCompile) {
+    group = 'reactor builder'
+    description = 'Compile the standalone two-group neutron solver and reactor builder.'
+    source = fileTree("$reactorBuilderDir/src/main/java")
+    classpath = files()
+    destinationDirectory.set(file("$reactorBuilderDir/build/classes"))
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+tasks.register('reactorBuilderJar', Jar) {
+    group = 'reactor builder'
+    description = 'Build tools/reactor-builder/reactor-builder.jar.'
+    dependsOn tasks.named('compileReactorBuilder')
+    archiveFileName = 'reactor-builder.jar'
+    destinationDirectory.set(reactorBuilderDir)
+    from("$reactorBuilderDir/build/classes")
+    from("$reactorBuilderDir/src/main/resources")
+    manifest {
+        attributes('Main-Class': 'com.example.nuclearmod.solver.ReactorBuilder')
+    }
+}
+
+tasks.register('reactorBuilder', JavaExec) {
+    group = 'reactor builder'
+    description = 'Start the reactor-builder web UI at http://localhost:8123.'
+    dependsOn tasks.named('reactorBuilderJar')
+    mainClass = 'com.example.nuclearmod.solver.ReactorBuilder'
+    classpath = files("$reactorBuilderDir/reactor-builder.jar")
+    if (findProperty('reactorPort') != null) {
+        args findProperty('reactorPort')
+    }
+}
+
+tasks.register('reactorBenchmark', JavaExec) {
+    group = 'reactor builder'
+    description = 'Validate the neutron solver against the IAEA-2D and IAEA-3D benchmarks.'
+    dependsOn tasks.named('reactorBuilderJar')
+    mainClass = 'com.example.nuclearmod.solver.Benchmark'
+    classpath = files("$reactorBuilderDir/reactor-builder.jar")
 }

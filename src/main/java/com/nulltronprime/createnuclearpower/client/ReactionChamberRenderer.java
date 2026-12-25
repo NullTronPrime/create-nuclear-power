@@ -61,7 +61,6 @@ public class ReactionChamberRenderer extends SafeBlockEntityRenderer<ReactionCha
         float liquidFraction = Math.min(1f, liquidMb / (float) capacity);
         float liquidTop = Math.min(yTop, yBottom + totalHeight * liquidFraction);
 
-        // Liquids fill from the bottom up and take up real volume.
         float currentY = yBottom;
         for (FluidStack liquid : liquids) {
             float nextY = Math.min(liquidTop,
@@ -73,8 +72,6 @@ public class ReactionChamberRenderer extends SafeBlockEntityRenderer<ReactionCha
             currentY = nextY;
         }
 
-        // Gases are compressible and always fill all space above the liquids,
-        // split between the gas types by their amounts.
         if (gasMb > 0 && liquidTop < yTop) {
             float gasSpace = yTop - liquidTop;
             currentY = liquidTop;

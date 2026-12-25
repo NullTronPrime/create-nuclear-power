@@ -1,36 +1,31 @@
-# Gradle
 .gradle/
 build/
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
 
-# IDE
 .idea/
 *.iml
 *.ipr
 *.iws
 out/
 
-# Eclipse
 .settings/
 .project
 .classpath
 *.class
 
-# VS Code
 .vscode/
 .settings/
 
-# Run directory (Minecraft dev client/server)
 run/
 
-# OS
 *.log
 *.tmp
 .DS_Store
 Thumbs.db
 
-# Local secrets (Miro credentials, tokens)
 .env
 .env.*
 !.env.example
+
+docs

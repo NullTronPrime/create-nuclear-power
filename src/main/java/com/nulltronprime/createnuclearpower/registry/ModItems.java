@@ -70,7 +70,6 @@ public class ModItems {
     public static final DeferredItem<BlockItem> CENTRIFUGE_MANIFOLD_ITEM =
             ITEMS.registerSimpleBlockItem("centrifuge_manifold", ModBlocks.CENTRIFUGE_MANIFOLD);
 
-    // Gas bucket items
     public static final DeferredItem<GasBucketItem> FLUORINE_GAS_BUCKET =
             ITEMS.register("fluorine_gas_bucket",
                     () -> new GasBucketItem(ModFluids.FLUORINE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
@@ -119,7 +118,6 @@ public class ModItems {
             ITEMS.register("sulfur_trioxide_gas_bucket",
                     () -> new GasBucketItem(ModFluids.SULFUR_TRIOXIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
 
-    // Dusts and powders
     public static final DeferredItem<Item> ZIRCONIUM_SILICATE_DUST = ITEMS.registerSimpleItem(
             "zirconium_silicate_dust",
             new Item.Properties().stacksTo(64)

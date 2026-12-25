@@ -43,7 +43,7 @@ public class ModFluids {
     static {
         FLUORINE_GAS = registerGasPair("fluorine_gas", ModFluidTypes.FLUORINE_GAS,
                 () -> ModItems.FLUORINE_GAS_BUCKET.get());
-        FLUORINE_GAS_FLOWING = FLUORINE_GAS; // not used, same as source
+        FLUORINE_GAS_FLOWING = FLUORINE_GAS;
 
         HYDROGEN_GAS = registerGasPair("hydrogen_gas", ModFluidTypes.HYDROGEN_GAS,
                 () -> ModItems.HYDROGEN_GAS_BUCKET.get());
