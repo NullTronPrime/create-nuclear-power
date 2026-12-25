@@ -1,5 +1,6 @@
 package com.nulltronprime.createnuclearpower.datagen;
 
+import com.nulltronprime.createnuclearpower.block.AndesiteCentrifugeBlock;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
 import com.nulltronprime.createnuclearpower.registry.ModItems;
 import net.minecraft.core.HolderLookup;
@@ -38,8 +39,13 @@ public class ModLootTableProvider extends LootTableProvider {
             dropSelf(ModBlocks.GAS_TANK.get());
             dropSelf(ModBlocks.GAS_PIPE.get());
             dropSelf(ModBlocks.GAS_PUMP.get());
+            add(ModBlocks.ANDESITE_CENTRIFUGE.get(), block -> createSinglePropConditionTable(
+                    block, AndesiteCentrifugeBlock.PART, AndesiteCentrifugeBlock.Part.COGS));
             dropSelf(ModBlocks.CREATIVE_GAS_TANK.get());
             dropSelf(ModBlocks.REACTION_CHAMBER.get());
+            dropSelf(ModBlocks.CENTRIFUGE_BASE.get());
+            dropSelf(ModBlocks.CENTRIFUGE_CYLINDER.get());
+            dropSelf(ModBlocks.CENTRIFUGE_MANIFOLD.get());
         }
 
         @Override
@@ -50,8 +56,12 @@ public class ModLootTableProvider extends LootTableProvider {
                     ModBlocks.GAS_TANK.get(),
                     ModBlocks.GAS_PIPE.get(),
                     ModBlocks.GAS_PUMP.get(),
+                    ModBlocks.ANDESITE_CENTRIFUGE.get(),
                     ModBlocks.CREATIVE_GAS_TANK.get(),
-                    ModBlocks.REACTION_CHAMBER.get()
+                    ModBlocks.REACTION_CHAMBER.get(),
+                    ModBlocks.CENTRIFUGE_BASE.get(),
+                    ModBlocks.CENTRIFUGE_CYLINDER.get(),
+                    ModBlocks.CENTRIFUGE_MANIFOLD.get()
             );
         }
     }

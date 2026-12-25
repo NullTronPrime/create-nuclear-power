@@ -19,6 +19,12 @@ repositories {
             includeGroup("curse.maven")
         }
     }
+    maven {
+        url = "https://api.modrinth.com/maven"
+        content {
+            includeGroup("maven.modrinth")
+        }
+    }
 }
 
 base {
@@ -83,6 +89,7 @@ dependencies {
     implementation "curse.maven:create-328085:7963363"
     implementation "net.createmod.ponder:ponder-neoforge:1.0.82+mc1.21.1"
     implementation "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6"
+    implementation "maven.modrinth:geckolib:k7D9pAsm"
 
     // Example optional mod dependency (JEI):
     // compileOnly "mezz.jei:jei-${mc_version}-neoforge-api:${jei_version}"

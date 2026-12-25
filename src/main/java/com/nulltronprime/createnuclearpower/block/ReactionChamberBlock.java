@@ -2,10 +2,12 @@ package com.nulltronprime.createnuclearpower.block;
 
 import com.mojang.serialization.MapCodec;
 import com.nulltronprime.createnuclearpower.item.GasBucketItem;
+import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipes;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
+import com.simibubi.create.foundation.fluid.FluidHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -82,22 +84,23 @@ public class ReactionChamberBlock extends Block implements IWrenchable, IBE<Reac
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hitResult) {
-        if (level.isClientSide)
-            return InteractionResult.SUCCESS;
-
         return onBlockEntityUse(level, pos, chamber -> {
             ReactionChamberBlockEntity controller = chamber.getControllerBE();
             if (controller == null)
                 return InteractionResult.PASS;
 
             int slot = player.isSecondaryUseActive() ? 0 : 1;
-            ItemStack extracted = controller.getItemHandler().extractItem(slot, 64, false);
-            if (extracted.isEmpty())
+            ItemStack available = controller.getItemHandler().extractItem(slot, 64, true);
+            if (available.isEmpty())
                 return InteractionResult.PASS;
 
-            if (!player.getInventory().add(extracted))
-                player.drop(extracted, false);
-            return InteractionResult.CONSUME;
+            if (!level.isClientSide) {
+                ItemStack extracted = controller.getItemHandler().extractItem(slot, 64, false);
+                if (!player.getInventory().add(extracted))
+                    player.drop(extracted, false);
+                return InteractionResult.CONSUME;
+            }
+            return InteractionResult.SUCCESS;
         });
     }
 
@@ -107,25 +110,40 @@ public class ReactionChamberBlock extends Block implements IWrenchable, IBE<Reac
         if (stack.isEmpty() || stack.getItem() instanceof GasBucketItem)
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
-        if (level.isClientSide)
-            return ItemInteractionResult.SUCCESS;
+        if (ReactionChamberRecipes.isItemInput(stack)) {
+            return onBlockEntityUseItemOn(level, pos, chamber -> {
+                ReactionChamberBlockEntity controller = chamber.getControllerBE();
+                if (controller == null)
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+
+                ItemStack held = player.getItemInHand(hand);
+                ItemStack remainder = controller.getItemHandler().insertItem(0, held.copy(), true);
+                int canInsert = held.getCount() - remainder.getCount();
+                if (canInsert <= 0)
+                    return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+
+                if (!level.isClientSide) {
+                    ItemStack executed = controller.getItemHandler().insertItem(0, held.copy(), false);
+                    int inserted = held.getCount() - executed.getCount();
+                    if (inserted > 0 && !player.isCreative()) {
+                        held.shrink(inserted);
+                        player.setItemInHand(hand, held);
+                    }
+                    return ItemInteractionResult.CONSUME;
+                }
+                return ItemInteractionResult.SUCCESS;
+            });
+        }
 
         return onBlockEntityUseItemOn(level, pos, chamber -> {
             ReactionChamberBlockEntity controller = chamber.getControllerBE();
             if (controller == null)
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-
-            ItemStack held = player.getItemInHand(hand);
-            ItemStack remainder = controller.getItemHandler().insertItem(0, held.copy(), false);
-            int inserted = held.getCount() - remainder.getCount();
-            if (inserted <= 0)
-                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-
-            if (!player.isCreative()) {
-                held.shrink(inserted);
-                player.setItemInHand(hand, held);
-            }
-            return ItemInteractionResult.CONSUME;
+            if (FluidHelper.tryEmptyItemIntoBE(level, player, hand, stack, controller))
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            if (FluidHelper.tryFillItemFromBE(level, player, hand, stack, controller))
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         });
     }
 

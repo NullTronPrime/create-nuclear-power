@@ -1,0 +1,22 @@
+{
+  "gases": [
+    {
+      "amount": 1000,
+      "fluid": "create_nuclear_power:sulfur_dioxide_gas"
+    },
+    {
+      "amount": 500,
+      "fluid": "create_nuclear_power:oxygen_gas"
+    }
+  ],
+  "half_saturation": 1000,
+  "results": {
+    "gases": [
+      {
+        "amount": 1000,
+        "fluid": "create_nuclear_power:sulfur_trioxide_gas"
+      }
+    ]
+  },
+  "time": 1
+}

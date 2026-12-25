@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
+import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
 import java.util.ArrayList;
@@ -29,6 +30,16 @@ public class ReactionChamberRecipes extends SimpleJsonResourceReloadListener {
 
     public static List<ReactionChamberRecipe> getRecipes() {
         return recipes;
+    }
+
+    public static boolean isItemInput(ItemStack stack) {
+        if (stack.isEmpty())
+            return false;
+        for (ReactionChamberRecipe recipe : recipes) {
+            if (recipe.getItemInput() != null && recipe.getItemInput().test(stack))
+                return true;
+        }
+        return false;
     }
 
     @Override

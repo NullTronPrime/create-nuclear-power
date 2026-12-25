@@ -3,9 +3,12 @@ package com.nulltronprime.createnuclearpower.block;
 import com.nulltronprime.createnuclearpower.gas.GasPressureHandler;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
+import com.simibubi.create.foundation.fluid.SmartFluidTank;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -71,63 +74,76 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
     }
 
     @Override
+    protected SmartFluidTank createInventory() {
+        return createCreativeTank();
+    }
+
+    @Override
     protected FluidTank createGasTank() {
-        FluidStack[] containedType = new FluidStack[] { FluidStack.EMPTY };
-        return new FluidTank(Integer.MAX_VALUE) {
+        return createCreativeTank();
+    }
+
+    @Override
+    public void applyFluidTankSize(int blocks) {
+        if (tankInventory != null)
+            tankInventory.setCapacity(Integer.MAX_VALUE);
+        updateGasState();
+    }
+
+    @Override
+    public void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
+        super.read(compound, registries, clientPacket);
+        if (tankInventory != null)
+            tankInventory.setCapacity(Integer.MAX_VALUE);
+    }
+
+    private SmartFluidTank createCreativeTank() {
+        return new SmartFluidTank(Integer.MAX_VALUE,
+                stack -> CreativeGasTankBlockEntity.this.onFluidStackChanged(stack)) {
             @Override
             public int fill(FluidStack resource, FluidAction action) {
                 if (resource.isEmpty() || !resource.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES))
                     return 0;
-                if (action.execute()) {
-                    if (containedType[0].isEmpty()) {
-                        containedType[0] = resource.copy();
-                        containedType[0].setAmount(Integer.MAX_VALUE);
-                    }
-                    setFluidDirect(containedType[0].copy());
-                    onContentsChanged();
-                }
+                if (action.execute())
+                    setFluid(resource.copy());
                 return resource.getAmount();
             }
 
             @Override
             public FluidStack drain(int maxDrain, FluidAction action) {
-                if (containedType[0].isEmpty())
+                FluidStack stored = getFluid();
+                if (stored.isEmpty())
                     return FluidStack.EMPTY;
-                FluidStack result = containedType[0].copy();
-                result.setAmount(Math.min(maxDrain, Integer.MAX_VALUE));
-                return result;
+                stored.setAmount(Math.min(maxDrain, Integer.MAX_VALUE));
+                return stored;
             }
 
             @Override
             public FluidStack drain(FluidStack resource, FluidAction action) {
-                if (containedType[0].isEmpty() || !FluidStack.isSameFluidSameComponents(containedType[0], resource))
+                FluidStack stored = getFluid();
+                if (stored.isEmpty() || !FluidStack.isSameFluidSameComponents(stored, resource))
                     return FluidStack.EMPTY;
-                FluidStack result = containedType[0].copy();
-                result.setAmount(Math.min(resource.getAmount(), Integer.MAX_VALUE));
-                return result;
+                return resource.copy();
             }
 
             @Override
             public FluidStack getFluid() {
-                if (containedType[0].isEmpty())
+                FluidStack stored = super.getFluid();
+                if (stored.isEmpty())
                     return FluidStack.EMPTY;
-                FluidStack result = containedType[0].copy();
+                FluidStack result = stored.copy();
                 result.setAmount(Integer.MAX_VALUE);
                 return result;
             }
 
             @Override
             public int getFluidAmount() {
-                return containedType[0].isEmpty() ? 0 : Integer.MAX_VALUE;
+                return super.getFluid().isEmpty() ? 0 : Integer.MAX_VALUE;
             }
 
             @Override
             protected void onContentsChanged() {
                 CreativeGasTankBlockEntity.this.onFluidStackChanged(getFluid());
-            }
-
-            private void setFluidDirect(FluidStack stack) {
-                super.setFluid(stack);
             }
         };
     }

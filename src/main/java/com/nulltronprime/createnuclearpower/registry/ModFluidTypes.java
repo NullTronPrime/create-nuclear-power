@@ -21,19 +21,40 @@ public class ModFluidTypes {
             DeferredRegister.create(NeoForgeRegistries.Keys.FLUID_TYPES, CreateNuclearPower.MOD_ID);
 
     public static final DeferredHolder<FluidType, FluidType> FLUORINE_GAS =
-            FLUID_TYPES.register("fluorine_gas", () -> createGasType("fluorine_gas", 0xA0C0FF00));
+            FLUID_TYPES.register("fluorine_gas", () -> createGasType("fluorine_gas", 0xA0FFF6B6));
 
     public static final DeferredHolder<FluidType, FluidType> HYDROGEN_GAS =
-            FLUID_TYPES.register("hydrogen_gas", () -> createGasType("hydrogen_gas", 0x20D0E8FF));
+            FLUID_TYPES.register("hydrogen_gas", () -> createGasType("hydrogen_gas", 0x20F0F8FF));
 
     public static final DeferredHolder<FluidType, FluidType> NITROGEN_GAS =
-            FLUID_TYPES.register("nitrogen_gas", () -> createGasType("nitrogen_gas", 0x40B8D8F8));
+            FLUID_TYPES.register("nitrogen_gas", () -> createGasType("nitrogen_gas", 0x40E8F0F8));
 
     public static final DeferredHolder<FluidType, FluidType> NITROGEN_DIOXIDE_GAS =
             FLUID_TYPES.register("nitrogen_dioxide_gas", () -> createGasType("nitrogen_dioxide_gas", 0xC08B4513));
 
     public static final DeferredHolder<FluidType, FluidType> URANIUM_HEXAFLUORIDE_GAS =
             FLUID_TYPES.register("uranium_hexafluoride_gas", () -> createGasType("uranium_hexafluoride_gas", 0xE8F0F0FF));
+
+    public static final DeferredHolder<FluidType, FluidType> HELIUM_GAS =
+            FLUID_TYPES.register("helium_gas", () -> createGasType("helium_gas", 0x40F0F8FF));
+
+    public static final DeferredHolder<FluidType, FluidType> AMMONIA_GAS =
+            FLUID_TYPES.register("ammonia_gas", () -> createGasType("ammonia_gas", 0x40E8F0F0));
+
+    public static final DeferredHolder<FluidType, FluidType> NITROGEN_MONOXIDE_GAS =
+            FLUID_TYPES.register("nitrogen_monoxide_gas", () -> createGasType("nitrogen_monoxide_gas", 0x40E8E8E8));
+
+    public static final DeferredHolder<FluidType, FluidType> OXYGEN_GAS =
+            FLUID_TYPES.register("oxygen_gas", () -> createGasType("oxygen_gas", 0x40D8E8FF));
+
+    public static final DeferredHolder<FluidType, FluidType> HYDROGEN_FLUORIDE_GAS =
+            FLUID_TYPES.register("hydrogen_fluoride_gas", () -> createGasType("hydrogen_fluoride_gas", 0x40F0F4F4));
+
+    public static final DeferredHolder<FluidType, FluidType> SULFUR_DIOXIDE_GAS =
+            FLUID_TYPES.register("sulfur_dioxide_gas", () -> createGasType("sulfur_dioxide_gas", 0x40E8E8E0));
+
+    public static final DeferredHolder<FluidType, FluidType> SULFUR_TRIOXIDE_GAS =
+            FLUID_TYPES.register("sulfur_trioxide_gas", () -> createGasType("sulfur_trioxide_gas", 0x40F0F0E8));
 
     private static FluidType createGasType(String name, int tint) {
         String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;

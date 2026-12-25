@@ -25,6 +25,20 @@ public class ModFluids {
     public static DeferredHolder<Fluid, BaseFlowingFluid> NITROGEN_DIOXIDE_GAS_FLOWING;
     public static DeferredHolder<Fluid, BaseFlowingFluid> URANIUM_HEXAFLUORIDE_GAS;
     public static DeferredHolder<Fluid, BaseFlowingFluid> URANIUM_HEXAFLUORIDE_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> HELIUM_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> HELIUM_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> AMMONIA_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> AMMONIA_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> NITROGEN_MONOXIDE_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> NITROGEN_MONOXIDE_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> OXYGEN_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> OXYGEN_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> HYDROGEN_FLUORIDE_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> HYDROGEN_FLUORIDE_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> SULFUR_DIOXIDE_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> SULFUR_DIOXIDE_GAS_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> SULFUR_TRIOXIDE_GAS;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> SULFUR_TRIOXIDE_GAS_FLOWING;
 
     static {
         FLUORINE_GAS = registerGasPair("fluorine_gas", ModFluidTypes.FLUORINE_GAS,
@@ -47,6 +61,38 @@ public class ModFluids {
                 ModFluidTypes.URANIUM_HEXAFLUORIDE_GAS,
                 () -> ModItems.URANIUM_HEXAFLUORIDE_GAS_BUCKET.get());
         URANIUM_HEXAFLUORIDE_GAS_FLOWING = URANIUM_HEXAFLUORIDE_GAS;
+
+        HELIUM_GAS = registerGasPair("helium_gas", ModFluidTypes.HELIUM_GAS,
+                () -> ModItems.HELIUM_GAS_BUCKET.get());
+        HELIUM_GAS_FLOWING = HELIUM_GAS;
+
+        AMMONIA_GAS = registerGasPair("ammonia_gas", ModFluidTypes.AMMONIA_GAS,
+                () -> ModItems.AMMONIA_GAS_BUCKET.get());
+        AMMONIA_GAS_FLOWING = AMMONIA_GAS;
+
+        NITROGEN_MONOXIDE_GAS = registerGasPair("nitrogen_monoxide_gas",
+                ModFluidTypes.NITROGEN_MONOXIDE_GAS,
+                () -> ModItems.NITROGEN_MONOXIDE_GAS_BUCKET.get());
+        NITROGEN_MONOXIDE_GAS_FLOWING = NITROGEN_MONOXIDE_GAS;
+
+        OXYGEN_GAS = registerGasPair("oxygen_gas", ModFluidTypes.OXYGEN_GAS,
+                () -> ModItems.OXYGEN_GAS_BUCKET.get());
+        OXYGEN_GAS_FLOWING = OXYGEN_GAS;
+
+        HYDROGEN_FLUORIDE_GAS = registerGasPair("hydrogen_fluoride_gas",
+                ModFluidTypes.HYDROGEN_FLUORIDE_GAS,
+                () -> ModItems.HYDROGEN_FLUORIDE_GAS_BUCKET.get());
+        HYDROGEN_FLUORIDE_GAS_FLOWING = HYDROGEN_FLUORIDE_GAS;
+
+        SULFUR_DIOXIDE_GAS = registerGasPair("sulfur_dioxide_gas",
+                ModFluidTypes.SULFUR_DIOXIDE_GAS,
+                () -> ModItems.SULFUR_DIOXIDE_GAS_BUCKET.get());
+        SULFUR_DIOXIDE_GAS_FLOWING = SULFUR_DIOXIDE_GAS;
+
+        SULFUR_TRIOXIDE_GAS = registerGasPair("sulfur_trioxide_gas",
+                ModFluidTypes.SULFUR_TRIOXIDE_GAS,
+                () -> ModItems.SULFUR_TRIOXIDE_GAS_BUCKET.get());
+        SULFUR_TRIOXIDE_GAS_FLOWING = SULFUR_TRIOXIDE_GAS;
     }
 
     private static DeferredHolder<Fluid, BaseFlowingFluid> registerGasPair(

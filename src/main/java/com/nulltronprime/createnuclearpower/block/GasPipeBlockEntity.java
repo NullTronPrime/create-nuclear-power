@@ -20,7 +20,7 @@ import java.util.*;
 
 public class GasPipeBlockEntity extends FluidPipeBlockEntity {
 
-    private static final float PASSIVE_FLOW_RATE = 0.05f;
+    private static final float PASSIVE_FLOW_RATE = 1.0f;
     private static final int PASSIVE_INTERVAL = 5;
 
     public GasPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -83,7 +83,22 @@ public class GasPipeBlockEntity extends FluidPipeBlockEntity {
         if (sourceFluid.isEmpty()) return;
 
         float pressureDiff = Math.abs(pressureA - pressureB);
-        int transferAmount = Math.max(1, (int) (pressureDiff * PASSIVE_FLOW_RATE * 1000));
+        int sourceBlocks = source.getTotalTankSize();
+        int targetBlocks = target.getTotalTankSize();
+        if (sourceBlocks <= 0 || targetBlocks <= 0)
+            return;
+
+        double sourcePerBlock = (double) source.getGasHandler().getGasAmountDm3() / sourceBlocks;
+        double targetPerBlock = (double) target.getGasHandler().getGasAmountDm3() / targetBlocks;
+        double equilibriumDm3 = (sourcePerBlock - targetPerBlock)
+                / (1.0 / sourceBlocks + 1.0 / targetBlocks);
+        if (equilibriumDm3 <= 0)
+            return;
+
+        int transferAmount = (int) Math.min(equilibriumDm3 * 1000.0,
+                pressureDiff * PASSIVE_FLOW_RATE * 1000.0);
+        if (transferAmount <= 0)
+            return;
 
         FluidStack drain = source.getTankInventory().drain(transferAmount, IFluidHandler.FluidAction.SIMULATE);
         if (drain.isEmpty()) return;

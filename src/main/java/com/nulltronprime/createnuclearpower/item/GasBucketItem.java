@@ -2,6 +2,7 @@ package com.nulltronprime.createnuclearpower.item;
 
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -20,9 +21,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 
 import javax.annotation.Nullable;
 
@@ -38,6 +41,21 @@ public class GasBucketItem extends BucketItem {
         this.gasFluid = content;
     }
 
+    /**
+     * NeoForge only gives the default bucket fluid wrapper to items whose exact
+     * class is {@link BucketItem}. Register the same wrapper for our gas bucket
+     * subclasses so Create's smart fluid pipes can use them as fluid filters
+     * and the Create item-fluid helpers can drain them.
+     */
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (item instanceof GasBucketItem) {
+                event.registerItem(Capabilities.FluidHandler.ITEM,
+                        (stack, context) -> new FluidBucketWrapper(stack), item);
+            }
+        }
+    }
+
     @Override
     public InteractionResult useOn(UseOnContext context) {
         Level level = context.getLevel();
@@ -47,7 +65,8 @@ public class GasBucketItem extends BucketItem {
 
         BlockState state = level.getBlockState(pos);
         if (!state.is(ModBlocks.GAS_TANK.get()) && !state.is(ModBlocks.CREATIVE_GAS_TANK.get())
-                && !state.is(ModBlocks.REACTION_CHAMBER.get()) && !state.is(CREATIVE_TANK_KEY))
+                && !state.is(ModBlocks.REACTION_CHAMBER.get())
+                && !state.is(ModBlocks.CENTRIFUGE_MANIFOLD.get()) && !state.is(CREATIVE_TANK_KEY))
             return InteractionResult.FAIL;
 
         IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, context.getClickedFace());

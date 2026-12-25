@@ -1,12 +1,18 @@
 package com.nulltronprime.createnuclearpower;
 
+import com.nulltronprime.createnuclearpower.block.CentrifugeCylinderBlockEntity;
+import com.nulltronprime.createnuclearpower.block.CentrifugeManifoldBlockEntity;
 import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
 import com.nulltronprime.createnuclearpower.client.CNPClient;
 import com.nulltronprime.createnuclearpower.client.CNPModels;
+import com.nulltronprime.createnuclearpower.client.CentrifugeBaseRenderer;
+import com.nulltronprime.createnuclearpower.client.CentrifugeCylinderRenderer;
 import com.nulltronprime.createnuclearpower.client.GasPumpRenderer;
+import com.nulltronprime.createnuclearpower.client.AndesiteCentrifugeRenderer;
 import com.nulltronprime.createnuclearpower.client.ReactionChamberRenderer;
+import com.nulltronprime.createnuclearpower.item.GasBucketItem;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
 import com.nulltronprime.createnuclearpower.registry.ModCreativeTabs;
@@ -14,6 +20,7 @@ import com.nulltronprime.createnuclearpower.registry.ModFluidTypes;
 import com.nulltronprime.createnuclearpower.registry.ModFluids;
 import com.nulltronprime.createnuclearpower.registry.ModItems;
 import com.mojang.logging.LogUtils;
+import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.neoforged.bus.api.IEventBus;
@@ -55,6 +62,10 @@ public class CreateNuclearPower {
         event.enqueueWork(() -> {
             com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
                     ModBlocks.GAS_PUMP.get(), () -> 4.0);
+            com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
+                    ModBlocks.ANDESITE_CENTRIFUGE.get(), () -> 4.0);
+            com.simibubi.create.api.stress.BlockStressValues.IMPACTS.register(
+                    ModBlocks.CENTRIFUGE_BASE.get(), () -> 4.0);
         });
         LOGGER.info("{} common setup complete.", MOD_ID);
     }
@@ -64,6 +75,14 @@ public class CreateNuclearPower {
 			SimpleBlockEntityVisualizer.builder(ModBlockEntityTypes.GAS_PUMP.get())
 					.factory(SingleAxisRotatingVisual.ofZ(CNPModels.GAS_PUMP_COG))
 					.skipVanillaRender($ -> true)
+					.apply();
+			SimpleBlockEntityVisualizer.builder(ModBlockEntityTypes.CENTRIFUGE_BASE.get())
+					.factory(SingleAxisRotatingVisual.of(AllPartialModels.SHAFTLESS_COGWHEEL))
+					.skipVanillaRender($ -> true)
+					.apply();
+			SimpleBlockEntityVisualizer.builder(ModBlockEntityTypes.CENTRIFUGE_CYLINDER.get())
+					.factory(SingleAxisRotatingVisual.of(CNPModels.CENTRIFUGE_ROTOR))
+					.neverSkipVanillaRender()
 					.apply();
 		});
         LOGGER.info("{} client setup complete.", MOD_ID);
@@ -76,13 +95,22 @@ public class CreateNuclearPower {
                 com.nulltronprime.createnuclearpower.client.GasTankRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.GAS_PUMP.get(),
                 GasPumpRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.ANDESITE_CENTRIFUGE.get(),
+                AndesiteCentrifugeRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntityTypes.REACTION_CHAMBER.get(),
                 ReactionChamberRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.CENTRIFUGE_BASE.get(),
+                CentrifugeBaseRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntityTypes.CENTRIFUGE_CYLINDER.get(),
+                CentrifugeCylinderRenderer::new);
     }
 
     private void registerCapabilities(final RegisterCapabilitiesEvent event) {
         GasTankBlockEntity.registerCapabilities(event);
         CreativeGasTankBlockEntity.registerCapabilities(event);
         ReactionChamberBlockEntity.registerCapabilities(event);
+        CentrifugeCylinderBlockEntity.registerCapabilities(event);
+        CentrifugeManifoldBlockEntity.registerCapabilities(event);
+        GasBucketItem.registerCapabilities(event);
     }
 }

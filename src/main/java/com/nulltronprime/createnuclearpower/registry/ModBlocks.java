@@ -1,9 +1,13 @@
 package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
+import com.nulltronprime.createnuclearpower.block.CentrifugeBaseBlock;
+import com.nulltronprime.createnuclearpower.block.CentrifugeCylinderBlock;
+import com.nulltronprime.createnuclearpower.block.CentrifugeManifoldBlock;
 import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlock;
 import com.nulltronprime.createnuclearpower.block.ExampleBlock;
 import com.nulltronprime.createnuclearpower.block.GasPipeBlock;
+import com.nulltronprime.createnuclearpower.block.AndesiteCentrifugeBlock;
 import com.nulltronprime.createnuclearpower.block.GasTankBlock;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlock;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlock;
@@ -11,6 +15,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -72,6 +77,19 @@ public class ModBlocks {
             )
     );
 
+    public static final DeferredBlock<AndesiteCentrifugeBlock> ANDESITE_CENTRIFUGE = BLOCKS.register(
+            "andesite_centrifuge",
+            () -> new AndesiteCentrifugeBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.STONE)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.WOOD)
+                            .noOcclusion()
+                            .forceSolidOn()
+                            .pushReaction(PushReaction.BLOCK)
+            )
+    );
+
     public static final DeferredBlock<CreativeGasTankBlock> CREATIVE_GAS_TANK = BLOCKS.register(
             "creative_gas_tank",
             () -> new CreativeGasTankBlock(
@@ -86,6 +104,39 @@ public class ModBlocks {
     public static final DeferredBlock<ReactionChamberBlock> REACTION_CHAMBER = BLOCKS.register(
             "reaction_chamber",
             () -> new ReactionChamberBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<CentrifugeBaseBlock> CENTRIFUGE_BASE = BLOCKS.register(
+            "centrifuge_base",
+            () -> new CentrifugeBaseBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<CentrifugeCylinderBlock> CENTRIFUGE_CYLINDER = BLOCKS.register(
+            "centrifuge_cylinder",
+            () -> new CentrifugeCylinderBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(5.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<CentrifugeManifoldBlock> CENTRIFUGE_MANIFOLD = BLOCKS.register(
+            "centrifuge_manifold",
+            () -> new CentrifugeManifoldBlock(
                     BlockBehaviour.Properties.of()
                             .mapColor(MapColor.METAL)
                             .strength(5.0f, 6.0f)

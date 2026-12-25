@@ -5,7 +5,11 @@
     "create_nuclear_power:gas_tank",
     "create_nuclear_power:gas_pipe",
     "create_nuclear_power:gas_pump",
+    "create_nuclear_power:andesite_centrifuge",
     "create_nuclear_power:creative_gas_tank",
-    "create_nuclear_power:reaction_chamber"
+    "create_nuclear_power:reaction_chamber",
+    "create_nuclear_power:centrifuge_base",
+    "create_nuclear_power:centrifuge_cylinder",
+    "create_nuclear_power:centrifuge_manifold"
   ]
 }

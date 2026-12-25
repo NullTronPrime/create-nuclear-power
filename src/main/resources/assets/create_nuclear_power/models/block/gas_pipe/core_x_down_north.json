@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "create_nuclear_power:block/gas_pipe",
+    "1": "create_nuclear_power:block/gas_pipe"
+  },
+  "elements": [
+    {"name": "core", "from": [3.9, 3.9, 3.9], "to": [12.1, 12.1, 12.1], "faces": {"east": {"uv": [11.875, 3.375, 12.875, 4.375], "texture": "#1"}, "west": {"uv": [1.0, 3.25, 2.0, 4.25], "texture": "#1"}}}
+  ]
+}

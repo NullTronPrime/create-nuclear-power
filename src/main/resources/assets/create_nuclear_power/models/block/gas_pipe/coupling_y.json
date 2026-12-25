@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "create_nuclear_power:block/gas_pipe",
+    "1": "create_nuclear_power:block/gas_pipe"
+  },
+  "elements": [
+    {"name": "coupling", "from": [3.4, 6.0, 3.4], "to": [12.6, 10.0, 12.6], "faces": {"north": {"uv": [8.0, 5.5, 9.125, 6.0], "texture": "#1"}, "south": {"uv": [8.0, 5.5, 9.125, 6.0], "texture": "#1"}, "east": {"uv": [9.125, 5.5, 10.25, 6.0], "texture": "#1"}, "west": {"uv": [8.0, 5.5, 9.125, 6.0], "texture": "#1"}}},
+    {"name": "coupling", "from": [3.1, 5.0, 3.1], "to": [12.9, 6.0, 12.9], "faces": {"north": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "south": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "east": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "west": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "up": {"uv": [13.875, 0.0, 15.125, 1.25], "texture": "#1"}, "down": {"uv": [13.875, 0.0, 15.125, 1.25], "texture": "#1"}}},
+    {"name": "coupling", "from": [3.1, 10.0, 3.1], "to": [12.9, 11.0, 12.9], "faces": {"north": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "south": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "east": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "west": {"uv": [14.125, 6.0, 15.375, 6.125], "texture": "#1"}, "up": {"uv": [13.875, 0.0, 15.125, 1.25], "texture": "#1"}, "down": {"uv": [13.875, 0.0, 15.125, 1.25], "texture": "#1"}}}
+  ]
+}

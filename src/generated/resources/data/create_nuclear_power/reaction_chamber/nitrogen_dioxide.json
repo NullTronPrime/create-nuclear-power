@@ -1,0 +1,22 @@
+{
+  "gases": [
+    {
+      "amount": 1000,
+      "fluid": "create_nuclear_power:nitrogen_monoxide_gas"
+    },
+    {
+      "amount": 500,
+      "fluid": "create_nuclear_power:oxygen_gas"
+    }
+  ],
+  "half_saturation": 1000,
+  "results": {
+    "gases": [
+      {
+        "amount": 1000,
+        "fluid": "create_nuclear_power:nitrogen_dioxide_gas"
+      }
+    ]
+  },
+  "time": 1
+}

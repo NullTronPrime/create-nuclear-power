@@ -4,6 +4,13 @@
         "create_nuclear_power:hydrogen_gas",
         "create_nuclear_power:nitrogen_gas",
         "create_nuclear_power:nitrogen_dioxide_gas",
-        "create_nuclear_power:uranium_hexafluoride_gas"
+        "create_nuclear_power:uranium_hexafluoride_gas",
+        "create_nuclear_power:helium_gas",
+        "create_nuclear_power:ammonia_gas",
+        "create_nuclear_power:nitrogen_monoxide_gas",
+        "create_nuclear_power:oxygen_gas",
+        "create_nuclear_power:hydrogen_fluoride_gas",
+        "create_nuclear_power:sulfur_dioxide_gas",
+        "create_nuclear_power:sulfur_trioxide_gas"
     ]
 }

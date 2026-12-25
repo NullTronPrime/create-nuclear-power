@@ -1,2 +1,4 @@
-// 1.21.1	2026-12-24T19:24:34.638062	Reaction Chamber Recipes
-b412582e906f6373f9c3c7815a41ef5b12159c42 data/create_nuclear_power/reaction_chamber/uranium_hexafluoride.json
+// 1.21.1	2026-12-25T02:00:28.9528423	Reaction Chamber Recipes
+a15ac1d811fa85d7e5daf408a1d900a59db14ce8 data/create_nuclear_power/reaction_chamber/nitrogen_dioxide.json
+f063254debb8a672509a0c6f6a4e17b95c8c5fbf data/create_nuclear_power/reaction_chamber/sulfur_trioxide.json
+49a84a4eb596ff7cd93a848b0440461fc331391a data/create_nuclear_power/reaction_chamber/uranium_hexafluoride.json

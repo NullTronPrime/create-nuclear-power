@@ -1,105 +1,20 @@
 {
-	"credit": "Made with Blockbench",
-	"parent": "block/block",
-	"render_type": "cutout",
-	"textures": {
-		"0": "create_nuclear_power:block/reaction_chamber_glass_top",
-		"1": "create_nuclear_power:block/reaction_chamber_glass",
-		"4": "create_nuclear_power:block/reaction_chamber_glass_inner",
-		"5": "create_nuclear_power:block/reaction_chamber_glass_window_single",
-		"particle": "create_nuclear_power:block/reaction_chamber_glass"
-	},
-	"elements": [
-		{
-			"name": "SideRight",
-			"from": [15, 4, 0],
-			"to": [16, 12, 12],
-			"rotation": {"angle": 0, "axis": "y", "origin": [8, 4, 8]},
-			"faces": {
-				"east": {"uv": [4, 4, 16, 12], "texture": "#1"},
-				"south": {"uv": [15, 4, 16, 12], "texture": "#1"},
-				"west": {"uv": [0, 4, 12, 12], "texture": "#1"}
-			}
-		},
-		{
-			"name": "Window",
-			"from": [0, 4, 0.95],
-			"to": [4, 12, 0.95],
-			"rotation": {"angle": 0, "axis": "y", "origin": [8, 4, 8]},
-			"faces": {
-				"north": {"uv": [0, 0, 4, 8], "texture": "#5"},
-				"south": {"uv": [4, 0, 8, 8], "texture": "#5"}
-			}
-		},
-		{
-			"name": "Window",
-			"from": [15.05, 4, 12],
-			"to": [15.05, 12, 16],
-			"rotation": {"angle": 0, "axis": "y", "origin": [8, 4, 8]},
-			"faces": {
-				"east": {"uv": [4, 0, 8, 8], "texture": "#5"},
-				"west": {"uv": [0, 0, 4, 8], "texture": "#5"}
-			}
-		},
-		{
-			"name": "SideLeft",
-			"from": [4, 4, 0],
-			"to": [16, 12, 1],
-			"rotation": {"angle": 0, "axis": "y", "origin": [8, 4, 8]},
-			"faces": {
-				"north": {"uv": [0, 4, 12, 12], "texture": "#1"},
-				"south": {"uv": [4, 4, 16, 12], "texture": "#1"},
-				"west": {"uv": [0, 4, 1, 12], "texture": "#1"}
-			}
-		},
-		{
-			"name": "Bottom",
-			"from": [0, 12, 0],
-			"to": [16, 16, 16],
-			"rotation": {"angle": 0, "axis": "y", "origin": [-23, 8, 8]},
-			"faces": {
-				"north": {"uv": [0, 0, 16, 4], "texture": "#1"},
-				"east": {"uv": [0, 0, 16, 4], "texture": "#1"},
-				"south": {"uv": [0, 0, 16, 4], "texture": "#1"},
-				"west": {"uv": [0, 0, 16, 4], "texture": "#1"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#0", "cullface": "up"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#4"}
-			}
-		},
-		{
-			"name": "Bottom",
-			"from": [0, 0, 0],
-			"to": [16, 4, 16],
-			"rotation": {"angle": 0, "axis": "y", "origin": [-23, 8, 8]},
-			"faces": {
-				"north": {"uv": [0, 12, 16, 16], "texture": "#1"},
-				"east": {"uv": [0, 12, 16, 16], "texture": "#1"},
-				"south": {"uv": [0, 12, 16, 16], "texture": "#1"},
-				"west": {"uv": [0, 12, 16, 16], "texture": "#1"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#4"},
-				"down": {"uv": [0, 0, 16, 16], "texture": "#0", "cullface": "down"}
-			}
-		}
-	],
-	"groups": [
-		{
-			"name": "tank",
-			"origin": [8, 8, -23],
-			"color": 0,
-			"children": [0, 1, 2, 3, 4]
-		},
-		{
-			"name": "block_bottom_centered_window",
-			"origin": [8, 8, 8],
-			"color": 0,
-			"children": [
-				{
-					"name": "tank",
-					"origin": [8, 8, -23],
-					"color": 0,
-					"children": [5]
-				}
-			]
-		}
-	]
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "create_nuclear_power:block/reaction_chamber_glass",
+    "1": "create_nuclear_power:block/reaction_chamber_glass",
+    "2": "create_nuclear_power:block/reaction_chamber_glass_inner",
+    "3": "create_nuclear_power:block/reaction_chamber_glass_top",
+    "4": "create_nuclear_power:block/reaction_chamber_glass_wall",
+    "5": "create_nuclear_power:block/reaction_chamber_glass_window"
+  },
+  "elements": [
+    {"name": "lid", "from": [0.0, 0.0, 0.0], "to": [16.0, 4.0, 16.0], "faces": {"north": {"uv": [0.0, 12.0, 16.0, 16.0], "texture": "#1", "cullface": "north"}, "south": {"uv": [0.0, 12.0, 16.0, 16.0], "texture": "#1", "cullface": "south"}, "east": {"uv": [0.0, 12.0, 16.0, 16.0], "texture": "#1", "cullface": "east"}, "west": {"uv": [0.0, 12.0, 16.0, 16.0], "texture": "#1", "cullface": "west"}, "up": {"uv": [0.0, 0.0, 16.0, 16.0], "texture": "#2"}, "down": {"uv": [0.0, 0.0, 16.0, 16.0], "texture": "#3", "cullface": "down"}}},
+    {"name": "lid", "from": [0.0, 12.0, 0.0], "to": [16.0, 16.0, 16.0], "faces": {"north": {"uv": [0.0, 0.0, 16.0, 4.0], "texture": "#1", "cullface": "north"}, "south": {"uv": [0.0, 0.0, 16.0, 4.0], "texture": "#1", "cullface": "south"}, "east": {"uv": [0.0, 0.0, 16.0, 4.0], "texture": "#1", "cullface": "east"}, "west": {"uv": [0.0, 0.0, 16.0, 4.0], "texture": "#1", "cullface": "west"}, "up": {"uv": [0.0, 0.0, 16.0, 16.0], "texture": "#3", "cullface": "up"}, "down": {"uv": [0.0, 0.0, 16.0, 16.0], "texture": "#2"}}},
+    {"name": "wall", "from": [7.0, 4.0, 0.0], "to": [16.0, 12.0, 1.0], "faces": {"north": {"uv": [0.0, 4.0, 9.0, 12.0], "texture": "#1", "cullface": "north"}, "south": {"uv": [7.0, 4.0, 16.0, 12.0], "texture": "#4", "cullface": "north"}, "west": {"uv": [0.0, 4.0, 1.0, 12.0], "texture": "#4", "cullface": "north"}}},
+    {"name": "window", "from": [0.0, 4.0, 0.5], "to": [7.0, 12.0, 0.52], "faces": {"north": {"uv": [8.0, 8.0, 11.5, 12.0], "texture": "#5", "cullface": "north"}, "south": {"uv": [11.5, 8.0, 8.0, 12.0], "texture": "#5", "cullface": "north"}}},
+    {"name": "wall", "from": [15.0, 4.0, 0.0], "to": [16.0, 12.0, 9.0], "faces": {"south": {"uv": [0.0, 4.0, 1.0, 12.0], "texture": "#4", "cullface": "east"}, "east": {"uv": [7.0, 4.0, 16.0, 12.0], "texture": "#1", "cullface": "east"}, "west": {"uv": [0.0, 4.0, 9.0, 12.0], "texture": "#4", "cullface": "east"}}},
+    {"name": "window", "from": [15.48, 4.0, 9.0], "to": [15.5, 12.0, 16.0], "faces": {"east": {"uv": [11.5, 8.0, 15.0, 12.0], "texture": "#5", "cullface": "east"}, "west": {"uv": [15.0, 8.0, 11.5, 12.0], "texture": "#5", "cullface": "east"}}}
+  ]
 }

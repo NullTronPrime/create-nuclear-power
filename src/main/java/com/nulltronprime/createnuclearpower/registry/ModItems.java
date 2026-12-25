@@ -52,11 +52,23 @@ public class ModItems {
     public static final DeferredItem<BlockItem> GAS_PUMP_ITEM =
             ITEMS.registerSimpleBlockItem("gas_pump", ModBlocks.GAS_PUMP);
 
+    public static final DeferredItem<BlockItem> ANDESITE_CENTRIFUGE_ITEM =
+            ITEMS.registerSimpleBlockItem("andesite_centrifuge", ModBlocks.ANDESITE_CENTRIFUGE);
+
     public static final DeferredItem<BlockItem> CREATIVE_GAS_TANK_ITEM =
             ITEMS.registerSimpleBlockItem("creative_gas_tank", ModBlocks.CREATIVE_GAS_TANK);
 
     public static final DeferredItem<BlockItem> REACTION_CHAMBER_ITEM =
             ITEMS.registerSimpleBlockItem("reaction_chamber", ModBlocks.REACTION_CHAMBER);
+
+    public static final DeferredItem<BlockItem> CENTRIFUGE_BASE_ITEM =
+            ITEMS.registerSimpleBlockItem("centrifuge_base", ModBlocks.CENTRIFUGE_BASE);
+
+    public static final DeferredItem<BlockItem> CENTRIFUGE_CYLINDER_ITEM =
+            ITEMS.registerSimpleBlockItem("centrifuge_cylinder", ModBlocks.CENTRIFUGE_CYLINDER);
+
+    public static final DeferredItem<BlockItem> CENTRIFUGE_MANIFOLD_ITEM =
+            ITEMS.registerSimpleBlockItem("centrifuge_manifold", ModBlocks.CENTRIFUGE_MANIFOLD);
 
     // Gas bucket items
     public static final DeferredItem<GasBucketItem> FLUORINE_GAS_BUCKET =
@@ -78,6 +90,34 @@ public class ModItems {
     public static final DeferredItem<GasBucketItem> URANIUM_HEXAFLUORIDE_GAS_BUCKET =
             ITEMS.register("uranium_hexafluoride_gas_bucket",
                     () -> new GasBucketItem(ModFluids.URANIUM_HEXAFLUORIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> HELIUM_GAS_BUCKET =
+            ITEMS.register("helium_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.HELIUM_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> AMMONIA_GAS_BUCKET =
+            ITEMS.register("ammonia_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.AMMONIA_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> NITROGEN_MONOXIDE_GAS_BUCKET =
+            ITEMS.register("nitrogen_monoxide_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.NITROGEN_MONOXIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> OXYGEN_GAS_BUCKET =
+            ITEMS.register("oxygen_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.OXYGEN_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> HYDROGEN_FLUORIDE_GAS_BUCKET =
+            ITEMS.register("hydrogen_fluoride_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.HYDROGEN_FLUORIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> SULFUR_DIOXIDE_GAS_BUCKET =
+            ITEMS.register("sulfur_dioxide_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.SULFUR_DIOXIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> SULFUR_TRIOXIDE_GAS_BUCKET =
+            ITEMS.register("sulfur_trioxide_gas_bucket",
+                    () -> new GasBucketItem(ModFluids.SULFUR_TRIOXIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
 
     // Dusts and powders
     public static final DeferredItem<Item> ZIRCONIUM_SILICATE_DUST = ITEMS.registerSimpleItem(

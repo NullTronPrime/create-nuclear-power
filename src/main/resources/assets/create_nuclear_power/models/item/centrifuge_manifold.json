@@ -1,0 +1,30 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "children": {
+    "0": {
+      "parent": "create_nuclear_power:block/centrifuge_manifold"
+    },
+    "1": {
+      "parent": "create:block/fluid_pipe/casing"
+    },
+    "2": {
+      "parent": "create:block/fluid_pipe/connection/up"
+    },
+    "3": {
+      "parent": "create:block/fluid_pipe/rim/up"
+    },
+    "4": {
+      "parent": "create:block/fluid_pipe/connection/east"
+    },
+    "5": {
+      "parent": "create:block/fluid_pipe/connection/west"
+    },
+    "6": {
+      "parent": "create:block/fluid_pipe/rim/east"
+    },
+    "7": {
+      "parent": "create:block/fluid_pipe/rim/west"
+    }
+  }
+}

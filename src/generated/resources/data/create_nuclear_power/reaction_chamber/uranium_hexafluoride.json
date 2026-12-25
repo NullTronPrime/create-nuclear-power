@@ -5,6 +5,7 @@
       "fluid": "create_nuclear_power:fluorine_gas"
     }
   ],
+  "half_saturation": 1000,
   "item": {
     "item": "create_nuclear_power:uranium_tetrafluoride_powder"
   },
@@ -16,5 +17,5 @@
       }
     ]
   },
-  "time": 100
+  "time": 20
 }

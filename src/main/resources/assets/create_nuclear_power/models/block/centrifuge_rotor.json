@@ -1,0 +1,17 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "0": "create_nuclear_power:block/centrifuge_rotor",
+    "particle": "create_nuclear_power:block/centrifuge_rotor_particle"
+  },
+  "elements": [
+    {"name": "rotor", "from": [4.3787, 0.0, 6.5], "to": [11.6213, 16.0, 9.5], "faces": {"east": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}, "west": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}}},
+    {"name": "rotor", "from": [6.5, 0.0, 4.3787], "to": [9.5, 16.0, 11.6213], "faces": {"north": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}, "south": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}}},
+    {"name": "rotor", "from": [4.3787, 0.0, 6.5], "to": [11.6213, 16.0, 9.5], "rotation": {"axis": "y", "angle": 45, "origin": [8, 0, 8]}, "faces": {"east": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}, "west": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}}},
+    {"name": "rotor", "from": [6.5, 0.0, 4.3787], "to": [9.5, 16.0, 11.6213], "rotation": {"axis": "y", "angle": 45, "origin": [8, 0, 8]}, "faces": {"north": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}, "south": {"uv": [0.0, 0.0, 3.0, 16.0], "texture": "#0"}}},
+    {"name": "band", "from": [3.8, 7.0, 6.2603], "to": [12.2, 9.0, 9.7397], "faces": {"east": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "west": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "up": {"uv": [6.0, 0.0, 14.0, 3.0], "texture": "#0"}, "down": {"uv": [6.0, 0.0, 14.0, 3.0], "texture": "#0"}}},
+    {"name": "band", "from": [6.2603, 7.0, 3.8], "to": [9.7397, 9.0, 12.2], "faces": {"north": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "south": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "up": {"uv": [3.0, 0.0, 6.0, 8.0], "texture": "#0"}, "down": {"uv": [3.0, 0.0, 6.0, 8.0], "texture": "#0"}}},
+    {"name": "band", "from": [3.8, 7.0, 6.2603], "to": [12.2, 9.0, 9.7397], "rotation": {"axis": "y", "angle": 45, "origin": [8, 7, 8]}, "faces": {"east": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "west": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "up": {"uv": [6.0, 0.0, 14.0, 3.0], "texture": "#0"}, "down": {"uv": [6.0, 0.0, 14.0, 3.0], "texture": "#0"}}},
+    {"name": "band", "from": [6.2603, 7.0, 3.8], "to": [9.7397, 9.0, 12.2], "rotation": {"axis": "y", "angle": 45, "origin": [8, 7, 8]}, "faces": {"north": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "south": {"uv": [6.0, 3.0, 9.0, 5.0], "texture": "#0"}, "up": {"uv": [3.0, 0.0, 6.0, 8.0], "texture": "#0"}, "down": {"uv": [3.0, 0.0, 6.0, 8.0], "texture": "#0"}}}
+  ]
+}

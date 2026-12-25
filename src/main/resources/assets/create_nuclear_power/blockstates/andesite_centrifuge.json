@@ -1,0 +1,79 @@
+{
+  "variants": {
+    "facing=north,part=cogs": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_cogs"
+    },
+    "facing=north,part=body": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_body"
+    },
+    "facing=north,part=cogs_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty"
+    },
+    "facing=north,part=body_middle": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty"
+    },
+    "facing=north,part=body_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty"
+    },
+    "facing=east,part=cogs": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_cogs",
+      "y": 90
+    },
+    "facing=east,part=body": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_body",
+      "y": 90
+    },
+    "facing=east,part=cogs_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 90
+    },
+    "facing=east,part=body_middle": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 90
+    },
+    "facing=east,part=body_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 90
+    },
+    "facing=south,part=cogs": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_cogs",
+      "y": 180
+    },
+    "facing=south,part=body": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_body",
+      "y": 180
+    },
+    "facing=south,part=cogs_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 180
+    },
+    "facing=south,part=body_middle": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 180
+    },
+    "facing=south,part=body_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 180
+    },
+    "facing=west,part=cogs": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_cogs",
+      "y": 270
+    },
+    "facing=west,part=body": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_body",
+      "y": 270
+    },
+    "facing=west,part=cogs_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 270
+    },
+    "facing=west,part=body_middle": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 270
+    },
+    "facing=west,part=body_top": {
+      "model": "create_nuclear_power:block/andesite_centrifuge_empty",
+      "y": 270
+    }
+  }
+}
