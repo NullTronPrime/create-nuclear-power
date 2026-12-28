@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 public class ReactionChamberBlock extends Block implements IWrenchable, IBE<ReactionChamberBlockEntity> {
 
@@ -89,13 +90,27 @@ public class ReactionChamberBlock extends Block implements IWrenchable, IBE<Reac
             if (controller == null)
                 return InteractionResult.PASS;
 
-            int slot = player.isSecondaryUseActive() ? 0 : 1;
-            ItemStack available = controller.getItemHandler().extractItem(slot, 64, true);
+            ItemStackHandler handler = controller.getItemHandler();
+            boolean extractInputs = player.isSecondaryUseActive();
+            int startSlot = extractInputs ? 0 : ReactionChamberBlockEntity.ITEM_OUTPUT_START;
+            int endSlot = extractInputs
+                    ? ReactionChamberBlockEntity.ITEM_INPUT_SLOTS : handler.getSlots();
+            int slot = -1;
+            for (int i = startSlot; i < endSlot; i++) {
+                if (!handler.getStackInSlot(i).isEmpty()) {
+                    slot = i;
+                    break;
+                }
+            }
+            if (slot < 0)
+                return InteractionResult.PASS;
+
+            ItemStack available = handler.extractItem(slot, 64, true);
             if (available.isEmpty())
                 return InteractionResult.PASS;
 
             if (!level.isClientSide) {
-                ItemStack extracted = controller.getItemHandler().extractItem(slot, 64, false);
+                ItemStack extracted = handler.extractItem(slot, 64, false);
                 if (!player.getInventory().add(extracted))
                     player.drop(extracted, false);
                 return InteractionResult.CONSUME;
@@ -117,13 +132,13 @@ public class ReactionChamberBlock extends Block implements IWrenchable, IBE<Reac
                     return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
                 ItemStack held = player.getItemInHand(hand);
-                ItemStack remainder = controller.getItemHandler().insertItem(0, held.copy(), true);
+                ItemStack remainder = insertIntoInputs(controller.getItemHandler(), held, true);
                 int canInsert = held.getCount() - remainder.getCount();
                 if (canInsert <= 0)
                     return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
                 if (!level.isClientSide) {
-                    ItemStack executed = controller.getItemHandler().insertItem(0, held.copy(), false);
+                    ItemStack executed = insertIntoInputs(controller.getItemHandler(), held, false);
                     int inserted = held.getCount() - executed.getCount();
                     if (inserted > 0 && !player.isCreative()) {
                         held.shrink(inserted);
@@ -145,6 +160,13 @@ public class ReactionChamberBlock extends Block implements IWrenchable, IBE<Reac
                 return ItemInteractionResult.sidedSuccess(level.isClientSide);
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         });
+    }
+
+    private static ItemStack insertIntoInputs(ItemStackHandler handler, ItemStack stack, boolean simulate) {
+        ItemStack remaining = stack.copy();
+        for (int i = 0; i < ReactionChamberBlockEntity.ITEM_INPUT_SLOTS && !remaining.isEmpty(); i++)
+            remaining = handler.insertItem(i, remaining, simulate);
+        return remaining;
     }
 
     @Override

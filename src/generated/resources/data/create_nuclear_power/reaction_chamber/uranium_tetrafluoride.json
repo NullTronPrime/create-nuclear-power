@@ -1,0 +1,32 @@
+{
+  "activationEnergyKj": 60.0,
+  "fluids": [
+    {
+      "amount": 2000,
+      "fluid": "create_nuclear_power:hydrogen_fluoride_gas",
+      "order": 1.0
+    }
+  ],
+  "items": [
+    {
+      "count": 1,
+      "item": "create_nuclear_power:uranium_dioxide_powder",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 1000,
+        "fluid": "minecraft:water"
+      }
+    ],
+    "items": [
+      {
+        "count": 1,
+        "item": "create_nuclear_power:uranium_tetrafluoride_powder"
+      }
+    ]
+  },
+  "time": 200
+}

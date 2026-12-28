@@ -1,0 +1,28 @@
+{
+  "activationEnergyKj": 70.0,
+  "fluids": [
+    {
+      "amount": 500,
+      "fluid": "create_nuclear_power:sulfur_trioxide_gas",
+      "order": 1.0
+    },
+    {
+      "amount": 500,
+      "fluid": "create_nuclear_power:hydrogen_gas",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 500,
+        "fluid": "create_nuclear_power:sulfur_dioxide_gas"
+      },
+      {
+        "amount": 500,
+        "fluid": "minecraft:water"
+      }
+    ]
+  },
+  "time": 200
+}

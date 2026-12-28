@@ -31,7 +31,7 @@ import java.util.Locale;
 
 public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements IMultiBlockEntityContainer.Fluid {
 
-    public static final float MAX_PRESSURE = 12f;
+    public static final float MAX_PRESSURE = 6f;
     private static final int SYNC_INTERVAL = 8;
 
     private final GasStore gas = new GasStore();

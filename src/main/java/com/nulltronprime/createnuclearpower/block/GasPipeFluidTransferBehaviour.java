@@ -15,6 +15,10 @@ public class GasPipeFluidTransferBehaviour extends FluidTransportBehaviour {
     }
 
     @Override
+    public void tick() {
+    }
+
+    @Override
     public boolean canHaveFlowToward(BlockState state, Direction direction) {
         return FluidPipeBlock.isOpenAt(state, direction);
     }

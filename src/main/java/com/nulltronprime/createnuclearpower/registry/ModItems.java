@@ -4,6 +4,7 @@ import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.item.ExampleSwordItem;
 import com.nulltronprime.createnuclearpower.item.GasBucketItem;
 import com.nulltronprime.createnuclearpower.item.GasTankBlockItem;
+import com.nulltronprime.createnuclearpower.item.ReactionChamberBlockItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -58,8 +59,9 @@ public class ModItems {
     public static final DeferredItem<BlockItem> CREATIVE_GAS_TANK_ITEM =
             ITEMS.registerSimpleBlockItem("creative_gas_tank", ModBlocks.CREATIVE_GAS_TANK);
 
-    public static final DeferredItem<BlockItem> REACTION_CHAMBER_ITEM =
-            ITEMS.registerSimpleBlockItem("reaction_chamber", ModBlocks.REACTION_CHAMBER);
+    public static final DeferredItem<ReactionChamberBlockItem> REACTION_CHAMBER_ITEM =
+            ITEMS.register("reaction_chamber",
+                    () -> new ReactionChamberBlockItem(new Item.Properties()));
 
     public static final DeferredItem<BlockItem> CENTRIFUGE_BASE_ITEM =
             ITEMS.registerSimpleBlockItem("centrifuge_base", ModBlocks.CENTRIFUGE_BASE);
@@ -117,6 +119,14 @@ public class ModItems {
     public static final DeferredItem<GasBucketItem> SULFUR_TRIOXIDE_GAS_BUCKET =
             ITEMS.register("sulfur_trioxide_gas_bucket",
                     () -> new GasBucketItem(ModFluids.SULFUR_TRIOXIDE_GAS.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> SULFURIC_ACID_BUCKET =
+            ITEMS.register("sulfuric_acid_bucket",
+                    () -> new GasBucketItem(ModFluids.SULFURIC_ACID.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<GasBucketItem> NITRIC_ACID_BUCKET =
+            ITEMS.register("nitric_acid_bucket",
+                    () -> new GasBucketItem(ModFluids.NITRIC_ACID.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
 
     public static final DeferredItem<Item> ZIRCONIUM_SILICATE_DUST = ITEMS.registerSimpleItem(
             "zirconium_silicate_dust",

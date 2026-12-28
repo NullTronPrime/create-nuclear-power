@@ -15,14 +15,14 @@ public class GasPressureHandler {
     private static final float RUPTURE_BASE_CHANCE = 0.05f;
 
     private final float maxPressure;
-    private int gasAmountDm3;
+    private int gasAmountMb;
     private float currentPressure;
     private float pressureFactor;
     private boolean holdingGas;
 
     public GasPressureHandler(float maxPressure) {
         this.maxPressure = maxPressure;
-        this.gasAmountDm3 = 0;
+        this.gasAmountMb = 0;
         this.currentPressure = 0;
         this.pressureFactor = 1f;
         this.holdingGas = false;
@@ -41,14 +41,18 @@ public class GasPressureHandler {
     }
 
     public int getGasAmountDm3() {
-        return gasAmountDm3;
+        return gasAmountMb / 1000;
+    }
+
+    public int getGasAmountMb() {
+        return gasAmountMb;
     }
 
     public void updateGasState(FluidStack fluid) {
         boolean wasHolding = holdingGas;
         holdingGas = !fluid.isEmpty() && fluid.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
         if (!holdingGas) {
-            gasAmountDm3 = 0;
+            gasAmountMb = 0;
             currentPressure = 0;
             pressureFactor = 1f;
         } else {
@@ -56,18 +60,18 @@ public class GasPressureHandler {
         }
     }
 
-    public void setGasAmount(int dm3, int tankBlocks) {
-        this.gasAmountDm3 = dm3;
+    public void setGasAmount(int gasMb, int tankBlocks) {
+        this.gasAmountMb = gasMb;
         recalculatePressure(tankBlocks);
     }
 
-    public void addGas(int dm3, int tankBlocks) {
-        this.gasAmountDm3 += dm3;
+    public void addGas(int gasMb, int tankBlocks) {
+        this.gasAmountMb += gasMb;
         recalculatePressure(tankBlocks);
     }
 
-    public void removeGas(int dm3, int tankBlocks) {
-        this.gasAmountDm3 = Math.max(0, this.gasAmountDm3 - dm3);
+    public void removeGas(int gasMb, int tankBlocks) {
+        this.gasAmountMb = Math.max(0, this.gasAmountMb - gasMb);
         recalculatePressure(tankBlocks);
     }
 
@@ -76,7 +80,7 @@ public class GasPressureHandler {
             currentPressure = 0;
             return;
         }
-        currentPressure = gasAmountDm3 * pressureFactor / tankBlocks;
+        currentPressure = gasAmountMb * pressureFactor / (1000f * tankBlocks);
     }
 
     public boolean tickRupture(Level level, BlockPos controllerPos, int width, int height) {
@@ -102,12 +106,12 @@ public class GasPressureHandler {
         int z = level.random.nextInt(width);
         BlockPos breakPos = controllerPos.offset(x, y, z);
 
-        float power = 1.0f + (float) gasAmountDm3 / 1000.0f;
-        int dm3AtRupture = gasAmountDm3;
+        float power = 1.0f + gasAmountMb / 1000.0f / 1000.0f;
+        int dm3AtRupture = getGasAmountDm3();
         level.explode(null, breakPos.getX() + 0.5, breakPos.getY() + 0.5, breakPos.getZ() + 0.5,
                 power, Level.ExplosionInteraction.BLOCK);
 
-        gasAmountDm3 = 0;
+        gasAmountMb = 0;
         currentPressure = 0;
         holdingGas = false;
 
@@ -116,7 +120,7 @@ public class GasPressureHandler {
     }
 
     public int getMaxDrainableDm3() {
-        return gasAmountDm3;
+        return getGasAmountDm3();
     }
 
     public boolean canAcceptGas() {
@@ -125,17 +129,18 @@ public class GasPressureHandler {
 
     public CompoundTag writeNBT(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
-        tag.putInt("GasAmount", gasAmountDm3);
+        tag.putInt("GasAmountMb", gasAmountMb);
         tag.putFloat("Pressure", currentPressure);
         tag.putBoolean("HoldingGas", holdingGas);
         return tag;
     }
 
     public void readNBT(HolderLookup.Provider registries, CompoundTag tag) {
-        if (tag.contains("GasAmount")) {
-            gasAmountDm3 = tag.getInt("GasAmount");
-            currentPressure = tag.getFloat("Pressure");
-            holdingGas = tag.getBoolean("HoldingGas");
-        }
+        if (tag.contains("GasAmountMb"))
+            gasAmountMb = tag.getInt("GasAmountMb");
+        else if (tag.contains("GasAmount"))
+            gasAmountMb = tag.getInt("GasAmount") * 1000;
+        currentPressure = tag.getFloat("Pressure");
+        holdingGas = tag.getBoolean("HoldingGas");
     }
 }

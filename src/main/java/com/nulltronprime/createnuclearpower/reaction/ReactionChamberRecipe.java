@@ -20,52 +20,179 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public final class ReactionChamberRecipe {
 
     private final ResourceLocation id;
-    private final Ingredient itemInput;
-    private final int itemInputCount;
-    private final List<FluidStack> fluidInputs;
+    private final List<ItemInput> itemInputs;
+    private final List<FluidInput> fluidInputs;
     private final List<FluidStack> fluidOutputs;
-    private final ItemStack itemOutput;
+    private final List<ItemStack> itemOutputs;
     private final int processingTime;
-    private final float halfSaturationMb;
+    private final double activationEnergyKj;
 
-    public ReactionChamberRecipe(ResourceLocation id, Ingredient itemInput, int itemInputCount,
-                                 List<FluidStack> fluidInputs, List<FluidStack> fluidOutputs,
-                                 ItemStack itemOutput, int processingTime, float halfSaturationMb) {
+    public ReactionChamberRecipe(ResourceLocation id, List<ItemInput> itemInputs,
+                                 List<FluidInput> fluidInputs, List<FluidStack> fluidOutputs,
+                                 List<ItemStack> itemOutputs, int processingTime) {
+        this(id, itemInputs, fluidInputs, fluidOutputs, itemOutputs, processingTime,
+                ReactionKinetics.DEFAULT_ACTIVATION_ENERGY_KJ);
+    }
+
+    public ReactionChamberRecipe(ResourceLocation id, List<ItemInput> itemInputs,
+                                 List<FluidInput> fluidInputs, List<FluidStack> fluidOutputs,
+                                 List<ItemStack> itemOutputs, int processingTime,
+                                 double activationEnergyKj) {
         this.id = id;
-        this.itemInput = itemInput;
-        this.itemInputCount = itemInputCount;
+        this.itemInputs = List.copyOf(itemInputs);
         this.fluidInputs = List.copyOf(fluidInputs);
         this.fluidOutputs = List.copyOf(fluidOutputs);
-        this.itemOutput = itemOutput;
+        this.itemOutputs = List.copyOf(itemOutputs);
         this.processingTime = Math.max(1, processingTime);
-        this.halfSaturationMb = Math.max(1f, halfSaturationMb);
+        if (!Double.isFinite(activationEnergyKj))
+            throw new IllegalArgumentException("Activation energy must be finite");
+        this.activationEnergyKj = activationEnergyKj;
     }
 
     public static ReactionChamberRecipe fromJson(ResourceLocation id, JsonObject json) {
-        Ingredient itemInput = null;
-        int itemInputCount = 1;
-        if (json.has("item") && !json.get("item").isJsonNull()) {
-            itemInput = Ingredient.CODEC.parse(JsonOps.INSTANCE, json.get("item"))
-                    .getOrThrow(JsonParseException::new);
-            itemInputCount = GsonHelper.getAsInt(json, "item_count", 1);
-            if (itemInputCount <= 0)
-                throw new JsonParseException("item_count must be positive");
-        }
-
-        List<FluidStack> fluidInputs = parseFluidFields(json);
-        if (itemInput == null && fluidInputs.isEmpty())
+        List<ItemInput> itemInputs = parseItemInputs(json);
+        List<FluidInput> fluidInputs = parseFluidInputs(json);
+        if (itemInputs.isEmpty() && fluidInputs.isEmpty())
             throw new JsonParseException("Reaction needs at least one item or fluid input");
 
         JsonObject results = json.has("results")
                 ? GsonHelper.getAsJsonObject(json, "results")
                 : new JsonObject();
         List<FluidStack> fluidOutputs = parseFluidFields(results);
+        List<ItemStack> itemOutputs = parseItemOutputs(results);
 
-        ItemStack itemOutput = ItemStack.EMPTY;
+        int time = GsonHelper.getAsInt(json, "time", 100);
+        double activationEnergyKj = json.has("activationEnergyKj")
+                ? GsonHelper.getAsDouble(json, "activationEnergyKj")
+                : ReactionKinetics.DEFAULT_ACTIVATION_ENERGY_KJ;
+        return new ReactionChamberRecipe(id, itemInputs, fluidInputs, fluidOutputs, itemOutputs, time,
+                activationEnergyKj);
+    }
+
+    private static List<ItemInput> parseItemInputs(JsonObject json) {
+        List<ItemInput> inputs = new ArrayList<>();
+
+        if (json.has("items")) {
+            JsonArray array = GsonHelper.getAsJsonArray(json, "items");
+            for (JsonElement element : array) {
+                JsonObject itemObject = element.getAsJsonObject();
+                int count = itemObject.has("count") ? GsonHelper.getAsInt(itemObject, "count") : 1;
+                float order = itemObject.has("order") ? GsonHelper.getAsFloat(itemObject, "order") : 1f;
+                if (count <= 0)
+                    throw new JsonParseException("Item count must be positive");
+                if (!Float.isFinite(order) || order < 0f)
+                    throw new JsonParseException("Item reaction order must be finite and non-negative");
+
+                JsonObject ingredientObject = new JsonObject();
+                for (Map.Entry<String, JsonElement> entry : itemObject.entrySet()) {
+                    if (!entry.getKey().equals("count") && !entry.getKey().equals("order"))
+                        ingredientObject.add(entry.getKey(), entry.getValue());
+                }
+                Ingredient ingredient = Ingredient.CODEC.parse(JsonOps.INSTANCE, ingredientObject)
+                        .getOrThrow(JsonParseException::new);
+                inputs.add(new ItemInput(ingredient, count, order));
+            }
+        }
+
+        if (json.has("item") && !json.get("item").isJsonNull()) {
+            Ingredient ingredient = Ingredient.CODEC.parse(JsonOps.INSTANCE, json.get("item"))
+                    .getOrThrow(JsonParseException::new);
+            int count = GsonHelper.getAsInt(json, "item_count", 1);
+            if (count <= 0)
+                throw new JsonParseException("item_count must be positive");
+            float order = json.has("item_order") ? GsonHelper.getAsFloat(json, "item_order") : 1f;
+            if (!Float.isFinite(order) || order < 0f)
+                throw new JsonParseException("item_order must be finite and non-negative");
+            inputs.add(new ItemInput(ingredient, count, order));
+        }
+
+        return inputs;
+    }
+
+    private static List<FluidStack> parseFluidFields(JsonObject object) {
+        List<FluidStack> fluids = new ArrayList<>();
+        addFluidField(fluids, object, "fluids");
+        addFluidField(fluids, object, "gases");
+        addFluidField(fluids, object, "liquids");
+        return fluids;
+    }
+
+    private static List<FluidInput> parseFluidInputs(JsonObject object) {
+        List<FluidInput> fluids = new ArrayList<>();
+        addFluidInputField(fluids, object, "fluids");
+        addFluidInputField(fluids, object, "gases");
+        addFluidInputField(fluids, object, "liquids");
+        return fluids;
+    }
+
+    private static void addFluidField(List<FluidStack> fluids, JsonObject object, String field) {
+        if (!object.has(field))
+            return;
+        JsonArray array = object.getAsJsonArray(field);
+        for (JsonElement element : array) {
+            fluids.add(parseFluidStack(element.getAsJsonObject()));
+        }
+    }
+
+    private static void addFluidInputField(List<FluidInput> fluids, JsonObject object, String field) {
+        if (!object.has(field))
+            return;
+        JsonArray array = object.getAsJsonArray(field);
+        for (JsonElement element : array) {
+            JsonObject fluidObject = element.getAsJsonObject();
+            float order = fluidObject.has("order")
+                    ? GsonHelper.getAsFloat(fluidObject, "order")
+                    : 1f;
+            if (!Float.isFinite(order) || order < 0f)
+                throw new JsonParseException("Fluid reaction order must be finite and non-negative");
+            fluids.add(new FluidInput(parseFluidStack(fluidObject), order));
+        }
+    }
+
+    private static FluidStack parseFluidStack(JsonObject fluidObject) {
+        ResourceLocation fluidId = ResourceLocation.parse(GsonHelper.getAsString(fluidObject, "fluid"));
+        Fluid fluid = BuiltInRegistries.FLUID.getOptional(fluidId)
+                .orElseThrow(() -> new JsonParseException("Unknown fluid: " + fluidId));
+        int amount = GsonHelper.getAsInt(fluidObject, "amount");
+        if (amount <= 0)
+            throw new JsonParseException("Fluid amount must be positive: " + fluidId);
+
+        FluidStack stack = new FluidStack(fluid, amount);
+        if (fluidObject.has("components")) {
+            DataComponentPatch patch = DataComponentPatch.CODEC
+                    .parse(JsonOps.INSTANCE, fluidObject.get("components"))
+                    .getOrThrow(JsonParseException::new);
+            stack.applyComponents(patch);
+        }
+        if (fluidObject.has("nbt") || fluidObject.has("custom_data")) {
+            JsonElement nbtElement = fluidObject.has("nbt")
+                    ? fluidObject.get("nbt")
+                    : fluidObject.get("custom_data");
+            CompoundTag tag = CompoundTag.CODEC.parse(JsonOps.INSTANCE, nbtElement)
+                    .getOrThrow(JsonParseException::new);
+            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        }
+        return stack;
+    }
+
+    private static List<ItemStack> parseItemOutputs(JsonObject results) {
+        List<ItemStack> outputs = new ArrayList<>();
+
+        if (results.has("items")) {
+            JsonArray array = GsonHelper.getAsJsonArray(results, "items");
+            for (JsonElement element : array) {
+                JsonObject itemObject = element.getAsJsonObject();
+                String itemId = GsonHelper.getAsString(itemObject, "item");
+                int count = GsonHelper.getAsInt(itemObject, "count", 1);
+                outputs.add(parseItemOutput(itemId, count));
+            }
+        }
+
         if (results.has("item") && !results.get("item").isJsonNull()) {
             JsonElement itemElement = results.get("item");
             String itemId;
@@ -77,76 +204,29 @@ public final class ReactionChamberRecipe {
                 itemId = GsonHelper.getAsString(itemObject, "item");
                 count = GsonHelper.getAsInt(itemObject, "count", 1);
             }
-            Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId));
-            if (item == null)
-                throw new JsonParseException("Unknown item output: " + itemId);
-            if (count <= 0)
-                throw new JsonParseException("Item output count must be positive");
-            itemOutput = new ItemStack(item, count);
+            outputs.add(parseItemOutput(itemId, count));
         }
 
-        int time = GsonHelper.getAsInt(json, "time", 100);
-        float halfSaturation = json.has("half_saturation")
-                ? GsonHelper.getAsFloat(json, "half_saturation")
-                : 1000f;
-        return new ReactionChamberRecipe(id, itemInput, itemInputCount, fluidInputs, fluidOutputs,
-                itemOutput, time, halfSaturation);
+        return outputs;
     }
 
-    private static List<FluidStack> parseFluidFields(JsonObject object) {
-        List<FluidStack> fluids = new ArrayList<>();
-        addFluidField(fluids, object, "fluids");
-        addFluidField(fluids, object, "gases");
-        addFluidField(fluids, object, "liquids");
-        return fluids;
-    }
-
-    private static void addFluidField(List<FluidStack> fluids, JsonObject object, String field) {
-        if (!object.has(field))
-            return;
-        JsonArray array = object.getAsJsonArray(field);
-        for (JsonElement element : array) {
-            JsonObject fluidObject = element.getAsJsonObject();
-            ResourceLocation fluidId = ResourceLocation.parse(GsonHelper.getAsString(fluidObject, "fluid"));
-            Fluid fluid = BuiltInRegistries.FLUID.get(fluidId);
-            if (fluid == null)
-                throw new JsonParseException("Unknown fluid: " + fluidId);
-            int amount = GsonHelper.getAsInt(fluidObject, "amount");
-            if (amount <= 0)
-                throw new JsonParseException("Fluid amount must be positive: " + fluidId);
-
-            FluidStack stack = new FluidStack(fluid, amount);
-            if (fluidObject.has("components")) {
-                DataComponentPatch patch = DataComponentPatch.CODEC
-                        .parse(JsonOps.INSTANCE, fluidObject.get("components"))
-                        .getOrThrow(JsonParseException::new);
-                stack.applyComponents(patch);
-            }
-            if (fluidObject.has("nbt") || fluidObject.has("custom_data")) {
-                JsonElement nbtElement = fluidObject.has("nbt")
-                        ? fluidObject.get("nbt")
-                        : fluidObject.get("custom_data");
-                CompoundTag tag = CompoundTag.CODEC.parse(JsonOps.INSTANCE, nbtElement)
-                        .getOrThrow(JsonParseException::new);
-                stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-            }
-            fluids.add(stack);
-        }
+    private static ItemStack parseItemOutput(String itemId, int count) {
+        if (count <= 0)
+            throw new JsonParseException("Item output count must be positive");
+        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(itemId))
+                .orElseThrow(() -> new JsonParseException("Unknown item output: " + itemId));
+        return new ItemStack(item, count);
     }
 
     public ResourceLocation getId() {
         return id;
     }
 
-    public Ingredient getItemInput() {
-        return itemInput;
+    public List<ItemInput> getItemInputs() {
+        return itemInputs;
     }
 
-    public int getItemInputCount() {
-        return itemInputCount;
-    }
-
-    public List<FluidStack> getFluidInputs() {
+    public List<FluidInput> getFluidInputs() {
         return fluidInputs;
     }
 
@@ -154,15 +234,40 @@ public final class ReactionChamberRecipe {
         return fluidOutputs;
     }
 
-    public ItemStack getItemOutput() {
-        return itemOutput;
+    public List<ItemStack> getItemOutputs() {
+        return itemOutputs;
     }
 
     public int getProcessingTime() {
         return processingTime;
     }
 
-    public float getHalfSaturationMb() {
-        return halfSaturationMb;
+    public double getActivationEnergyKj() {
+        return activationEnergyKj;
+    }
+
+    public String getTranslationKey() {
+        return "create_nuclear_power.reaction_chamber.recipe." + id.getPath();
+    }
+
+    public record ItemInput(Ingredient ingredient, int count, float order) {
+        public ItemInput {
+            if (ingredient == null)
+                throw new IllegalArgumentException("Item input ingredient must not be null");
+            if (count <= 0)
+                throw new IllegalArgumentException("Item input count must be positive");
+            if (!Float.isFinite(order) || order < 0f)
+                throw new IllegalArgumentException("Item reaction order must be finite and non-negative");
+        }
+    }
+
+    public record FluidInput(FluidStack fluid, float order) {
+        public FluidInput {
+            if (fluid == null || fluid.isEmpty())
+                throw new IllegalArgumentException("Fluid input must not be empty");
+            if (!Float.isFinite(order) || order < 0f)
+                throw new IllegalArgumentException("Reaction order must be finite and non-negative");
+            fluid = fluid.copy();
+        }
     }
 }

@@ -56,6 +56,12 @@ public class ModFluidTypes {
     public static final DeferredHolder<FluidType, FluidType> SULFUR_TRIOXIDE_GAS =
             FLUID_TYPES.register("sulfur_trioxide_gas", () -> createGasType("sulfur_trioxide_gas", 0x40F0F0E8));
 
+    public static final DeferredHolder<FluidType, FluidType> SULFURIC_ACID =
+            FLUID_TYPES.register("sulfuric_acid", () -> createLiquidType("sulfuric_acid", 0xFFD8E6F0));
+
+    public static final DeferredHolder<FluidType, FluidType> NITRIC_ACID =
+            FLUID_TYPES.register("nitric_acid", () -> createLiquidType("nitric_acid", 0xFFE8E0F0));
+
     private static FluidType createGasType(String name, int tint) {
         String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;
         return new FluidType(FluidType.Properties.create()
@@ -93,9 +99,11 @@ public class ModFluidTypes {
                     @Override
                     public int getTintColor(FluidStack stack) {
                         int baseColor = tint;
-                        int minAlpha = 20;
                         float pressure = CNPRenderHooks.gasTankPressure;
                         float maxPressure = CNPRenderHooks.gasTankMaxPressure;
+                        if (pressure <= 0f || maxPressure <= 0f)
+                            return (baseColor & 0x00FFFFFF) | 0xFF000000;
+                        int minAlpha = 20;
                         float ratio = Math.min(1.0f, pressure / maxPressure);
                         int alpha = (int) (minAlpha + (255 - minAlpha) * ratio);
                         alpha = Math.min(255, Math.max(0, alpha));
@@ -105,6 +113,49 @@ public class ModFluidTypes {
                     @Override
                     public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
                         return getTintColor(FluidStack.EMPTY);
+                    }
+                });
+            }
+        };
+    }
+
+    private static FluidType createLiquidType(String name, int tint) {
+        String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;
+        return new FluidType(FluidType.Properties.create()
+                .descriptionId(descId)
+                .density(1200)
+                .viscosity(1200)
+                .temperature(300)
+        ) {
+            @Override
+            public void initializeClient(Consumer<IClientFluidTypeExtensions> consumer) {
+                consumer.accept(new IClientFluidTypeExtensions() {
+                    private final ResourceLocation still = ResourceLocation.withDefaultNamespace("block/water_still");
+                    private final ResourceLocation flow = ResourceLocation.withDefaultNamespace("block/water_flow");
+
+                    @Override
+                    public ResourceLocation getStillTexture() {
+                        return still;
+                    }
+
+                    @Override
+                    public ResourceLocation getFlowingTexture() {
+                        return flow;
+                    }
+
+                    @Override
+                    public int getTintColor() {
+                        return tint;
+                    }
+
+                    @Override
+                    public int getTintColor(FluidStack stack) {
+                        return tint;
+                    }
+
+                    @Override
+                    public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
+                        return tint;
                     }
                 });
             }

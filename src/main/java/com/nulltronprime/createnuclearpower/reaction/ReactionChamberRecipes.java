@@ -36,8 +36,10 @@ public class ReactionChamberRecipes extends SimpleJsonResourceReloadListener {
         if (stack.isEmpty())
             return false;
         for (ReactionChamberRecipe recipe : recipes) {
-            if (recipe.getItemInput() != null && recipe.getItemInput().test(stack))
-                return true;
+            for (ReactionChamberRecipe.ItemInput input : recipe.getItemInputs()) {
+                if (input.ingredient().test(stack))
+                    return true;
+            }
         }
         return false;
     }

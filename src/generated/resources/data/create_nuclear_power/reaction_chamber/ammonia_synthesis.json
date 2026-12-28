@@ -1,0 +1,24 @@
+{
+  "activationEnergyKj": 90.0,
+  "fluids": [
+    {
+      "amount": 500,
+      "fluid": "create_nuclear_power:nitrogen_gas",
+      "order": 1.0
+    },
+    {
+      "amount": 1500,
+      "fluid": "create_nuclear_power:hydrogen_gas",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 1000,
+        "fluid": "create_nuclear_power:ammonia_gas"
+      }
+    ]
+  },
+  "time": 600
+}

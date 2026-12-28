@@ -38,8 +38,57 @@ public class ModLanguageProvider extends LanguageProvider {
         add("create_nuclear_power.reaction_chamber.empty", "Empty");
         add("create_nuclear_power.reaction_chamber.pressure", "Pressure: %s / %s kPa");
         add("create_nuclear_power.reaction_chamber.volume", "Volume: %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.solid_volume", "Solid volume: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.headspace", "Gas space: %s dm\u00B3");
-        add("create_nuclear_power.reaction_chamber.gas", "Fluids: %s / %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.gas", "Fluids: %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.solids", "Solids");
+        add("create_nuclear_power.reaction_chamber.rates", "Reaction rates");
+        add("create_nuclear_power.reaction_chamber.rate_none", "No active reactions");
+        add("create_nuclear_power.reaction_chamber.rate_value",
+                "%s: %s batches/tick (%s/s), ETA ~%s");
+        add("create_nuclear_power.jei.reaction_chamber.time", "Time: %s (%s ticks)");
+        add("create_nuclear_power.jei.reaction_chamber.temperature", "Temperature: %s K");
+        add("create_nuclear_power.jei.reaction_chamber.pressure", "Pressure: %s kPa");
+        add("create_nuclear_power.jei.reaction_chamber.rate", "Rate: %s batches/tick");
+        add("create_nuclear_power.jei.reaction_chamber.rate_second", "Rate: %s batches/s");
+        add("create_nuclear_power.jei.reaction_chamber.conditions",
+                "Stoichiometric gas mix; Ea %s kJ/mol");
+        add("create_nuclear_power.jei.reaction_chamber.conditions_no_gas",
+                "No gaseous reactants; Ea %s kJ/mol");
+        add("create_nuclear_power.jei.reaction_chamber.cap",
+                "Non-gases activity 1; concentration cap 4\u00D7");
+        add("create_nuclear_power.jei.reaction_chamber.pressure_inactive",
+                "Pressure inactive; concentration cap 4\u00D7");
+        add("create_nuclear_power.jei.reaction_chamber.temperature_tooltip",
+                "Arrhenius scaling uses activation energy Ea. The reference is 298.15 K. Click the value and type a number, press Enter, or use +/- and the mouse wheel.");
+        add("create_nuclear_power.jei.reaction_chamber.pressure_tooltip",
+                "Gaseous reactant pressure enters as (P / 101.325 kPa)^(sum of gaseous reactant orders). Non-gaseous reactants stay at activity 1 in this calculator.");
+        add("create_nuclear_power.jei.reaction_chamber.pressure_inactive_tooltip",
+                "This recipe has no gaseous reactants, so pressure does not affect its rate.");
+        add("create_nuclear_power.jei.reaction_chamber.rate_tooltip",
+                "Rate for a stoichiometric charge at the selected temperature and gas pressure. Gaseous reactants follow (P / 101.325 kPa)^(sum of their orders); non-gases are held at activity 1. Concentration acceleration is capped at 4\u00D7; temperature and pressure scaling are not. In-game, gas-reactant compression is nominal chamber volume / actual gas headspace. This is a what-if calculator; the chamber runs at 298.15 K using its actual contents.");
+        add("create_nuclear_power.reaction_chamber.recipe.nitrogen_dioxide", "Nitrogen Dioxide");
+        add("create_nuclear_power.reaction_chamber.recipe.sulfur_trioxide", "Sulfur Trioxide");
+        add("create_nuclear_power.reaction_chamber.recipe.uranium_hexafluoride", "Uranium Hexafluoride");
+        add("create_nuclear_power.reaction_chamber.recipe.sulfuric_acid", "Sulfuric Acid");
+        add("create_nuclear_power.reaction_chamber.recipe.nitric_acid", "Nitric Acid");
+        add("create_nuclear_power.reaction_chamber.recipe.nitrogen_monoxide", "Nitrogen Monoxide");
+        add("create_nuclear_power.reaction_chamber.recipe.fluorine_electrolysis", "Fluorine Electrolysis");
+        add("create_nuclear_power.reaction_chamber.recipe.hydrogen_fluoride_from_fluorite",
+                "Fluorite + Sulfuric Acid");
+        add("create_nuclear_power.reaction_chamber.recipe.uranium_dioxide", "Uranium Dioxide");
+        add("create_nuclear_power.reaction_chamber.recipe.uranium_tetrafluoride", "Uranium Tetrafluoride");
+        add("create_nuclear_power.reaction_chamber.recipe.uranyl_nitrate", "Uranyl Nitrate");
+        add("create_nuclear_power.reaction_chamber.recipe.uranium_trioxide", "Uranium Trioxide");
+        add("create_nuclear_power.reaction_chamber.recipe.water_from_hydrogen",
+                "Water from Hydrogen and Oxygen");
+        add("create_nuclear_power.reaction_chamber.recipe.sulfur_trioxide_from_nitrogen_dioxide",
+                "Sulfur Trioxide from Nitrogen Dioxide");
+        add("create_nuclear_power.reaction_chamber.recipe.ammonia_synthesis", "Ammonia Synthesis");
+        add("create_nuclear_power.reaction_chamber.recipe.nitrogen_monoxide_from_elements",
+                "Nitrogen Monoxide from Elements");
+        add("create_nuclear_power.reaction_chamber.recipe.sulfur_dioxide_from_sulfur_trioxide",
+                "Sulfur Dioxide from Sulfur Trioxide");
 
         add("fluid.create_nuclear_power.fluorine_gas", "Fluorine Gas");
         add("fluid.create_nuclear_power.hydrogen_gas", "Hydrogen Gas");
@@ -53,6 +102,8 @@ public class ModLanguageProvider extends LanguageProvider {
         add("fluid.create_nuclear_power.hydrogen_fluoride_gas", "Hydrogen Fluoride Gas");
         add("fluid.create_nuclear_power.sulfur_dioxide_gas", "Sulfur Dioxide Gas");
         add("fluid.create_nuclear_power.sulfur_trioxide_gas", "Sulfur Trioxide Gas");
+        add("fluid.create_nuclear_power.sulfuric_acid", "Sulfuric Acid");
+        add("fluid.create_nuclear_power.nitric_acid", "Nitric Acid");
 
         add("fluid.create_nuclear_power.gas", "Gas");
 
@@ -68,6 +119,8 @@ public class ModLanguageProvider extends LanguageProvider {
         addItem(ModItems.HYDROGEN_FLUORIDE_GAS_BUCKET, "Hydrogen Fluoride Gas Bucket");
         addItem(ModItems.SULFUR_DIOXIDE_GAS_BUCKET, "Sulfur Dioxide Gas Bucket");
         addItem(ModItems.SULFUR_TRIOXIDE_GAS_BUCKET, "Sulfur Trioxide Gas Bucket");
+        addItem(ModItems.SULFURIC_ACID_BUCKET, "Sulfuric Acid Bucket");
+        addItem(ModItems.NITRIC_ACID_BUCKET, "Nitric Acid Bucket");
 
         addItem(ModItems.ZIRCONIUM_SILICATE_DUST, "Zirconium Silicate Dust");
         addItem(ModItems.CADMIUM_DUST, "Cadmium Dust");

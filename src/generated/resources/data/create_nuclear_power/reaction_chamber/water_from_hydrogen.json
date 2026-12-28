@@ -1,0 +1,24 @@
+{
+  "activationEnergyKj": 60.0,
+  "fluids": [
+    {
+      "amount": 1000,
+      "fluid": "create_nuclear_power:hydrogen_gas",
+      "order": 2.0
+    },
+    {
+      "amount": 500,
+      "fluid": "create_nuclear_power:oxygen_gas",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 1000,
+        "fluid": "minecraft:water"
+      }
+    ]
+  },
+  "time": 100
+}

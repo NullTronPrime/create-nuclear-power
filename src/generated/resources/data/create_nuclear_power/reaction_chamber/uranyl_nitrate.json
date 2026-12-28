@@ -1,0 +1,32 @@
+{
+  "activationEnergyKj": 40.0,
+  "fluids": [
+    {
+      "amount": 1000,
+      "fluid": "create_nuclear_power:nitric_acid",
+      "order": 1.0
+    }
+  ],
+  "items": [
+    {
+      "count": 1,
+      "item": "create_nuclear_power:uranium_trioxide_powder",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 500,
+        "fluid": "minecraft:water"
+      }
+    ],
+    "items": [
+      {
+        "count": 1,
+        "item": "create_nuclear_power:uranyl_nitrate"
+      }
+    ]
+  },
+  "time": 200
+}

@@ -1,5 +1,6 @@
 package com.nulltronprime.createnuclearpower.block;
 
+import com.nulltronprime.createnuclearpower.gas.GasNetwork;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.simibubi.create.api.stress.BlockStressValues;
 import com.simibubi.create.content.fluids.FluidTransportBehaviour;
@@ -14,10 +15,7 @@ import java.util.List;
 
 public class GasPumpBlockEntity extends PumpBlockEntity {
 
-    private static final float FLOW_MULTIPLIER = 16f;
     private static final float STRESS_MULTIPLIER = 16f;
-
-    private boolean distributingPressure = false;
 
     public GasPumpBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -34,8 +32,8 @@ public class GasPumpBlockEntity extends PumpBlockEntity {
         behaviours.add(new GasPumpFluidTransferBehaviour(this, this));
     }
 
-    public boolean isPumpFront(Direction side) {
-        return isFront(side);
+    public Direction getGasOutputSide() {
+        return getFront();
     }
 
     @Override
@@ -46,19 +44,16 @@ public class GasPumpBlockEntity extends PumpBlockEntity {
     }
 
     @Override
-    public float getSpeed() {
-        if (distributingPressure)
-            return super.getSpeed() * FLOW_MULTIPLIER;
-        return super.getSpeed();
+    protected void distributePressureTo(Direction direction) {
     }
 
     @Override
-    protected void distributePressureTo(Direction direction) {
-        distributingPressure = true;
-        try {
-            super.distributePressureTo(direction);
-        } finally {
-            distributingPressure = false;
-        }
+    public void tick() {
+        super.tick();
+        if (level == null || level.isClientSide)
+            return;
+        if (level.getGameTime() % GasNetwork.INTERVAL != 0L)
+            return;
+        GasNetwork.tickPump(level, this);
     }
 }

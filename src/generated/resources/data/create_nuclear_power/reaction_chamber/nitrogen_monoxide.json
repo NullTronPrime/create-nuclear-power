@@ -1,0 +1,28 @@
+{
+  "activationEnergyKj": 80.0,
+  "fluids": [
+    {
+      "amount": 2000,
+      "fluid": "create_nuclear_power:ammonia_gas",
+      "order": 1.0
+    },
+    {
+      "amount": 2500,
+      "fluid": "create_nuclear_power:oxygen_gas",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 2000,
+        "fluid": "create_nuclear_power:nitrogen_monoxide_gas"
+      },
+      {
+        "amount": 3000,
+        "fluid": "minecraft:water"
+      }
+    ]
+  },
+  "time": 400
+}

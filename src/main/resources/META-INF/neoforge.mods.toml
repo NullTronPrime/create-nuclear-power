@@ -32,3 +32,10 @@ license = "${mod_license}"
     versionRange = "[4.9,5)"
     ordering = "NONE"
     side = "BOTH"
+
+[[dependencies.${mod_id}]]
+    modId = "jei"
+    type = "optional"
+    versionRange = "[19.21.2,20)"
+    ordering = "AFTER"
+    side = "CLIENT"

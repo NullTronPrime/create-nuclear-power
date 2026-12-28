@@ -4,7 +4,7 @@ public class CNPRenderHooks {
     private static boolean gasOverride = false;
 
     public static float gasTankPressure = 0f;
-    public static float gasTankMaxPressure = 12f;
+    public static float gasTankMaxPressure = 6f;
 
     public static boolean isGasOverride() {
         return gasOverride;

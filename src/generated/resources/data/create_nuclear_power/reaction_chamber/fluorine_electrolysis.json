@@ -1,0 +1,23 @@
+{
+  "activationEnergyKj": 120.0,
+  "fluids": [
+    {
+      "amount": 1000,
+      "fluid": "create_nuclear_power:hydrogen_fluoride_gas",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 500,
+        "fluid": "create_nuclear_power:hydrogen_gas"
+      },
+      {
+        "amount": 500,
+        "fluid": "create_nuclear_power:fluorine_gas"
+      }
+    ]
+  },
+  "time": 600
+}

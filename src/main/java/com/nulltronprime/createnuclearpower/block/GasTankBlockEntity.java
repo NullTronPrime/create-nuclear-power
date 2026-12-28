@@ -26,7 +26,7 @@ import java.util.List;
 
 public class GasTankBlockEntity extends FluidTankBlockEntity {
 
-    private static final float GAS_TANK_MAX_PRESSURE = 12.0f;
+    public static final float GAS_TANK_MAX_PRESSURE = 6.0f;
 
     protected GasPressureHandler gasHandler;
 
@@ -131,8 +131,7 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
             int blocks = getTotalTankSize();
 
             if (nowHolding) {
-                int dm3 = fluid.getAmount() / 1000;
-                gh.setGasAmount(dm3, blocks);
+                gh.setGasAmount(fluid.getAmount(), blocks);
                 if (tankInventory.getCapacity() < Integer.MAX_VALUE) {
                     FluidStack held = fluid.copy();
                     tankInventory = createGasTank();
@@ -227,7 +226,7 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         if (!isGas)
             return super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 
-        int amountDm3 = gh.getGasAmountDm3();
+        float amountDm3 = gh.getGasAmountMb() / 1000f;
         float pressure = gh.getPressure();
         float maxP = gh.getMaxPressure();
         ChatFormatting pressureColor = pressure > maxP ? ChatFormatting.RED :
@@ -236,7 +235,7 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         tooltip.add(Component.empty());
         Component fluidName = fluidStack.getHoverName().copy().withStyle(ChatFormatting.WHITE);
         tooltip.add(fluidName);
-        tooltip.add(Component.literal(amountDm3 + " dm\u00B3  ")
+        tooltip.add(Component.literal(String.format("%.1f", amountDm3) + " dm\u00B3  ")
                 .withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(String.format("%.1f", pressure) + " / " + String.format("%.0f", maxP) + " kPa")
                         .withStyle(pressureColor)));

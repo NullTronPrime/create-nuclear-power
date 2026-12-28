@@ -1,15 +1,17 @@
 {
+  "activationEnergyKj": 90.0,
   "gases": [
     {
       "amount": 1000,
-      "fluid": "create_nuclear_power:sulfur_dioxide_gas"
+      "fluid": "create_nuclear_power:sulfur_dioxide_gas",
+      "order": 2.0
     },
     {
       "amount": 500,
-      "fluid": "create_nuclear_power:oxygen_gas"
+      "fluid": "create_nuclear_power:oxygen_gas",
+      "order": 1.0
     }
   ],
-  "half_saturation": 1000,
   "results": {
     "gases": [
       {
@@ -18,5 +20,5 @@
       }
     ]
   },
-  "time": 1
+  "time": 100
 }

@@ -1,14 +1,19 @@
 {
+  "activationEnergyKj": 40.0,
   "gases": [
     {
       "amount": 1000,
-      "fluid": "create_nuclear_power:fluorine_gas"
+      "fluid": "create_nuclear_power:fluorine_gas",
+      "order": 1.0
     }
   ],
-  "half_saturation": 1000,
-  "item": {
-    "item": "create_nuclear_power:uranium_tetrafluoride_powder"
-  },
+  "items": [
+    {
+      "count": 1,
+      "item": "create_nuclear_power:uranium_tetrafluoride_powder",
+      "order": 1.0
+    }
+  ],
   "results": {
     "gases": [
       {
@@ -17,5 +22,5 @@
       }
     ]
   },
-  "time": 20
+  "time": 200
 }

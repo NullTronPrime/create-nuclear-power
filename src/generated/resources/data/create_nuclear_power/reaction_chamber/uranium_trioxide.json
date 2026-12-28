@@ -1,0 +1,29 @@
+{
+  "activationEnergyKj": 120.0,
+  "items": [
+    {
+      "count": 2,
+      "item": "create_nuclear_power:uranyl_nitrate",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 2000,
+        "fluid": "create_nuclear_power:nitrogen_dioxide_gas"
+      },
+      {
+        "amount": 500,
+        "fluid": "create_nuclear_power:oxygen_gas"
+      }
+    ],
+    "items": [
+      {
+        "count": 2,
+        "item": "create_nuclear_power:uranium_trioxide_powder"
+      }
+    ]
+  },
+  "time": 400
+}

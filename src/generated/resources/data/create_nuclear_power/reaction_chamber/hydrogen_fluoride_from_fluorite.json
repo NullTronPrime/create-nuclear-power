@@ -1,0 +1,32 @@
+{
+  "activationEnergyKj": 60.0,
+  "fluids": [
+    {
+      "amount": 500,
+      "fluid": "create_nuclear_power:sulfuric_acid",
+      "order": 1.0
+    }
+  ],
+  "items": [
+    {
+      "count": 1,
+      "item": "create_nuclear_power:calcium_fluoride_dust",
+      "order": 1.0
+    }
+  ],
+  "results": {
+    "fluids": [
+      {
+        "amount": 1000,
+        "fluid": "create_nuclear_power:hydrogen_fluoride_gas"
+      }
+    ],
+    "items": [
+      {
+        "count": 1,
+        "item": "create_nuclear_power:calcium_sulfate_dust"
+      }
+    ]
+  },
+  "time": 200
+}

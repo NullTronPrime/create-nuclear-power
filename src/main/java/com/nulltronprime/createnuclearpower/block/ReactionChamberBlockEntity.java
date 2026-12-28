@@ -2,6 +2,7 @@ package com.nulltronprime.createnuclearpower.block;
 
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipe;
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipes;
+import com.nulltronprime.createnuclearpower.reaction.ReactionKinetics;
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
@@ -21,7 +22,9 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -34,30 +37,89 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
+import java.math.BigDecimal;
+import java.math.MathContext;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 public class ReactionChamberBlockEntity extends SmartBlockEntity
         implements IMultiBlockEntityContainer, IHaveGoggleInformation {
 
     public static final int MAX_GAS_TYPES = 8;
-    public static final float MAX_PRESSURE = 12f;
+    public static final float MAX_PRESSURE = 6f;
+    public static final int ITEM_INPUT_SLOTS = 16;
+    public static final int ITEM_OUTPUT_SLOTS = 16;
+    public static final int ITEM_OUTPUT_START = ITEM_INPUT_SLOTS;
+    public static final int ITEM_SLOTS = ITEM_INPUT_SLOTS + ITEM_OUTPUT_SLOTS;
+    public static final long SOLID_VOLUME_MB_PER_ITEM = 100L;
     private static final int GAS_FORMAT = 2;
+    private static final int SOLIDS_FORMAT = 4;
+    private static final int LEGACY_SOLIDS_FORMAT_3 = 3;
+    private static final int LEGACY_SOLIDS_FORMAT = 2;
+    private static final int LEGACY_SOLIDS_SLOTS = 8;
+    private static final int LEGACY_SOLIDS_INPUT_SLOTS = 4;
+    private static final long VOLUME_PER_BLOCK_DM3 = 50L;
     private static final int MAX_WIDTH = 5;
     private static final int MAX_HEIGHT = 5;
 
     private final FluidStack[] gasContents = new FluidStack[MAX_GAS_TYPES];
-    private final ItemStackHandler itemInventory = new ItemStackHandler(2) {
+    private final ItemStackHandler itemInventory = new ItemStackHandler(ITEM_SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot == 0 && ReactionChamberRecipes.isItemInput(stack);
+            return slot < ITEM_INPUT_SLOTS && ReactionChamberRecipes.isItemInput(stack);
         }
 
         @Override
         protected void onContentsChanged(int slot) {
             setChanged();
+            if (!updatingItemSlots)
+                sendData();
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
+            return slot < ITEM_INPUT_SLOTS ? Integer.MAX_VALUE : super.getSlotLimit(slot);
+        }
+
+        @Override
+        protected int getStackLimit(int slot, ItemStack stack) {
+            return slot < ITEM_INPUT_SLOTS ? Integer.MAX_VALUE : super.getStackLimit(slot, stack);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (stack.isEmpty() || !isItemValid(slot, stack))
+                return stack;
+            long freeSolidMb = (long) getCapacityMb() - getTotalLiquidMb() - getSolidVolumeMb();
+            long allowedByVolume = Math.max(0L, freeSolidMb / SOLID_VOLUME_MB_PER_ITEM);
+            if (allowedByVolume <= 0L)
+                return stack;
+            int allowed = (int) Math.min(stack.getCount(), allowedByVolume);
+            double weightedGasMb = getWeightedGasMb();
+            if (weightedGasMb > 0.0) {
+                double pressureHeadroom = (getGasHeadspaceMb() - weightedGasMb / getMaxPressure())
+                        / SOLID_VOLUME_MB_PER_ITEM;
+                if (pressureHeadroom < 0.0)
+                    return stack;
+                allowed = Math.min(allowed, (int) Math.floor(pressureHeadroom + 1.0e-9));
+            }
+            if (allowed <= 0)
+                return stack;
+            ItemStack toInsert = stack.copy();
+            toInsert.setCount(allowed);
+            ItemStack remainder = super.insertItem(slot, toInsert, simulate);
+            int inserted = allowed - remainder.getCount();
+            if (inserted == stack.getCount())
+                return ItemStack.EMPTY;
+            ItemStack leftover = stack.copy();
+            leftover.setCount(stack.getCount() - inserted);
+            return leftover;
         }
     };
     private final IFluidHandler gasHandler = new GasFluidHandler();
@@ -69,8 +131,11 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     private int height = 1;
     private boolean window = true;
 
-    private ReactionChamberRecipe activeRecipe;
-    private float reactionProgress;
+    private final Map<ResourceLocation, ActiveReaction> activeReactions = new LinkedHashMap<>();
+    private long nextReactionStartOrder;
+    private boolean contentsChanged;
+    private boolean updatingItemSlots;
+    private List<RateInfo> syncedRates = List.of();
 
     public ReactionChamberBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -117,6 +182,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             return;
 
         tickReactions();
+        if (level.getGameTime() % 20L == 0L)
+            refreshRates();
     }
 
     private void onPositionChanged() {
@@ -162,7 +229,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     }
 
     public long getVolumeDm3() {
-        return (long) width * width * height * 1000L;
+        return (long) width * width * height * VOLUME_PER_BLOCK_DM3;
     }
 
     public int getCapacityMb() {
@@ -174,15 +241,58 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         return getCapacityMb() / 1000L;
     }
 
-    public int getTotalGasMb() {
+    public long getSolidItemCount() {
+        long total = 0;
+        for (int i = 0; i < ITEM_SLOTS; i++) {
+            ItemStack stack = itemInventory.getStackInSlot(i);
+            if (!stack.isEmpty())
+                total += stack.getCount();
+        }
+        return total;
+    }
+
+    public long getSolidVolumeMb() {
+        return solidVolumeMbForCount(getSolidItemCount());
+    }
+
+    private long solidVolumeMbForCount(long itemCount) {
+        int capacity = getCapacityMb();
+        if (itemCount <= 0L || capacity <= 0)
+            return 0L;
+        long maxItems = capacity / SOLID_VOLUME_MB_PER_ITEM;
+        return Math.min(itemCount, maxItems) * SOLID_VOLUME_MB_PER_ITEM;
+    }
+
+    public int getFluidCapacityMb() {
+        return (int) Math.max(0L, (long) getCapacityMb() - getSolidVolumeMb());
+    }
+
+    public long getSolidVolumeDm3() {
+        return getSolidVolumeMb() / 1000L;
+    }
+
+    public long getFluidCapacityDm3() {
+        return getFluidCapacityMb() / 1000L;
+    }
+
+    public int getTotalFluidMb() {
         long total = 0;
         for (FluidStack gas : gasContents)
             total += gas.getAmount();
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
+    public int getTotalLiquidMb() {
+        long total = 0;
+        for (FluidStack fluid : gasContents) {
+            if (!fluid.isEmpty() && !isGas(fluid))
+                total += fluid.getAmount();
+        }
+        return (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
     public float getTotalFluidDm3() {
-        return getTotalGasMb() / 1000f;
+        return getTotalFluidMb() / 1000f;
     }
 
     public long getGasHeadspaceMb() {
@@ -191,7 +301,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             if (!fluid.isEmpty() && !isGas(fluid))
                 liquidMb += fluid.getAmount();
         }
-        return Math.max(0, getVolumeDm3() * 1000L - liquidMb);
+        return Math.max(0, (long) getFluidCapacityMb() - liquidMb);
     }
 
     public float getGasHeadspaceDm3() {
@@ -199,10 +309,14 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     }
 
     public float getWeightedGasDm3() {
-        float total = 0;
+        return (float) (getWeightedGasMb() / 1000.0);
+    }
+
+    private double getWeightedGasMb() {
+        double total = 0;
         for (FluidStack gas : gasContents) {
             if (isGas(gas))
-                total += gas.getAmount() / 1000f * GasPressure.getPressureFactor(gas);
+                total += gas.getAmount() * GasPressure.getPressureFactor(gas);
         }
         return total;
     }
@@ -212,10 +326,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     }
 
     public float getPressure() {
-        long headspaceMb = getGasHeadspaceMb();
-        if (headspaceMb <= 0)
-            return 0;
-        return getWeightedGasDm3() * 1000f / headspaceMb;
+        long headspaceMb = Math.max(1L, getGasHeadspaceMb());
+        return (float) (getWeightedGasMb() / headspaceMb);
     }
 
     public float getMaxPressure() {
@@ -243,7 +355,10 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             ItemStack stack = itemInventory.getStackInSlot(i);
             if (stack.isEmpty())
                 continue;
-            Block.popResource(level, worldPosition, stack);
+            while (!stack.isEmpty()) {
+                int dropCount = Math.min(stack.getMaxStackSize(), stack.getCount());
+                Block.popResource(level, worldPosition, stack.split(dropCount));
+            }
             itemInventory.setStackInSlot(i, ItemStack.EMPTY);
         }
     }
@@ -274,27 +389,14 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 itemInventory.setStackInSlot(i, ItemStack.EMPTY);
                 changed = true;
             } else if (ItemStack.isSameItemSameComponents(targetStack, source)) {
-                int move = Math.min(source.getCount(),
-                        targetStack.getMaxStackSize() - targetStack.getCount());
-                if (move <= 0)
-                    continue;
-                targetStack.grow(move);
-                source.shrink(move);
-                itemInventory.setStackInSlot(i, source.isEmpty() ? ItemStack.EMPTY : source);
+                targetStack.grow(source.getCount());
+                itemInventory.setStackInSlot(i, ItemStack.EMPTY);
                 changed = true;
             }
         }
 
         if (changed)
             target.onGasChanged();
-    }
-
-    public ReactionChamberRecipe getActiveRecipe() {
-        return activeRecipe;
-    }
-
-    public float getRecipeProgress() {
-        return reactionProgress;
     }
 
     @Override
@@ -313,12 +415,14 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.volume",
                         String.format(Locale.ROOT, "%d", controllerBE.getVolumeDm3()))
                 .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.solid_volume",
+                        String.format(Locale.ROOT, "%.1f", controllerBE.getSolidVolumeMb() / 1000f))
+                .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.headspace",
                         String.format(Locale.ROOT, "%.1f", controllerBE.getGasHeadspaceDm3()))
                 .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.gas",
-                        String.format(Locale.ROOT, "%.1f", controllerBE.getTotalFluidDm3()),
-                        String.format(Locale.ROOT, "%d", controllerBE.getCapacityDm3()))
+                        String.format(Locale.ROOT, "%.1f", controllerBE.getTotalFluidDm3()))
                 .withStyle(ChatFormatting.GRAY));
 
         List<FluidStack> contents = controllerBE.getFluidContents();
@@ -333,52 +437,363 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             }
         }
 
+        List<ItemStack> mergedSolids = controllerBE.getMergedSolids();
+        if (!mergedSolids.isEmpty()) {
+            tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.solids")
+                    .withStyle(ChatFormatting.WHITE));
+            for (ItemStack solid : mergedSolids) {
+                boolean fromInput = false;
+                for (int i = 0; i < ITEM_INPUT_SLOTS; i++) {
+                    ItemStack input = controllerBE.itemInventory.getStackInSlot(i);
+                    if (!input.isEmpty() && ItemStack.isSameItemSameComponents(input, solid)) {
+                        fromInput = true;
+                        break;
+                    }
+                }
+                ChatFormatting color = fromInput ? ChatFormatting.YELLOW : ChatFormatting.GOLD;
+                tooltip.add(Component.literal("  " + solid.getHoverName().getString()
+                                + " x" + solid.getCount())
+                        .withStyle(color));
+            }
+        }
+
+        tooltip.add(Component.empty());
+        tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.rates")
+                .withStyle(ChatFormatting.WHITE));
+        if (controllerBE.syncedRates.isEmpty()) {
+            tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.rate_none")
+                    .withStyle(ChatFormatting.GRAY));
+        } else {
+            for (RateInfo info : controllerBE.syncedRates) {
+                tooltip.add(Component.translatable(
+                                "create_nuclear_power.reaction_chamber.rate_value", info.name(),
+                                formatNumber(info.rate()), formatNumber(info.rate() * 20f),
+                                formatEta(info.etaSeconds()))
+                        .withStyle(ChatFormatting.AQUA));
+            }
+        }
+
         return true;
     }
 
-    private void tickReactions() {
-        if (activeRecipe != null) {
-            if (!inputsAvailable(activeRecipe)) {
-                activeRecipe = null;
-                reactionProgress = 0;
-                return;
-            }
-            if (simulateApply(activeRecipe) == null)
-                return;
-        } else {
-            activeRecipe = findRecipe();
-            if (activeRecipe == null) {
-                reactionProgress = 0;
-                return;
-            }
-        }
-
-        reactionProgress += reactionRate(activeRecipe);
-        if (reactionProgress >= 1f) {
-            ApplyResult result = simulateApply(activeRecipe);
-            if (result != null) {
-                applyResult(result);
-                reactionProgress = Math.max(0f, reactionProgress - 1f);
-                if (!inputsAvailable(activeRecipe)) {
-                    activeRecipe = null;
-                    reactionProgress = 0;
-                }
-            } else {
-                reactionProgress = 1f;
-            }
-        }
-        setChanged();
+    private static String formatNumber(float value) {
+        if (!Float.isFinite(value))
+            return Float.toString(value);
+        return new BigDecimal(Float.toString(value))
+                .round(new MathContext(3))
+                .stripTrailingZeros()
+                .toPlainString();
     }
 
-    private float reactionRate(ReactionChamberRecipe recipe) {
-        float rate = 1f / recipe.getProcessingTime();
-        float saturation = 1f;
-        for (FluidStack requirement : recipe.getFluidInputs()) {
-            long available = getFluidAmount(requirement);
-            float factor = available / (available + recipe.getHalfSaturationMb());
-            saturation = Math.min(saturation, factor);
+    private static String formatEta(long seconds) {
+        if (seconds < 60)
+            return seconds + "s";
+        long minutes = seconds / 60;
+        long remainingSeconds = seconds % 60;
+        if (minutes < 60)
+            return minutes + "m " + remainingSeconds + "s";
+        long hours = minutes / 60;
+        long remainingMinutes = minutes % 60;
+        if (hours < 24)
+            return hours + "h " + remainingMinutes + "m";
+        long days = hours / 24;
+        long remainingHours = hours % 24;
+        return days + "d " + remainingHours + "h";
+    }
+
+    private void tickReactions() {
+        List<ReactionChamberRecipe> recipes = ReactionChamberRecipes.getRecipes();
+        Map<ResourceLocation, ReactionChamberRecipe> recipesById = new HashMap<>();
+        for (ReactionChamberRecipe recipe : recipes)
+            recipesById.put(recipe.getId(), recipe);
+
+        boolean changed = activeReactions.keySet().removeIf(id -> !recipesById.containsKey(id));
+
+        List<Map.Entry<ResourceLocation, ActiveReaction>> activeSnapshot = new ArrayList<>(activeReactions.entrySet());
+        for (Map.Entry<ResourceLocation, ActiveReaction> entry : activeSnapshot) {
+            ReactionChamberRecipe recipe = recipesById.get(entry.getKey());
+            ActiveReaction active = entry.getValue();
+            if (!canAdvance(recipe) || !advanceReaction(recipe, active)) {
+                activeReactions.remove(recipe.getId());
+                changed = true;
+                continue;
+            }
+            changed = true;
+            if (!canAdvance(recipe))
+                activeReactions.remove(recipe.getId());
         }
-        return rate * saturation;
+
+        for (ReactionChamberRecipe recipe : recipes) {
+            if (activeReactions.containsKey(recipe.getId()) || !canAdvance(recipe))
+                continue;
+            ActiveReaction active = new ActiveReaction(0.0, nextReactionStartOrder++);
+            activeReactions.put(recipe.getId(), active);
+            if (!advanceReaction(recipe, active))
+                activeReactions.remove(recipe.getId());
+            changed = true;
+        }
+
+        changed |= activeReactions.keySet().removeIf(id -> {
+            ReactionChamberRecipe recipe = recipesById.get(id);
+            ActiveReaction active = activeReactions.get(id);
+            return recipe == null || active == null || !canAdvance(recipe);
+        });
+
+        if (contentsChanged) {
+            contentsChanged = false;
+            onGasChanged();
+        } else if (changed) {
+            setChanged();
+        }
+    }
+
+    private boolean canAdvance(ReactionChamberRecipe recipe) {
+        return remainingInputExtent(recipe) > 0.0 && remainingOutputExtent(recipe) > 0.0 && hasOutputRoom(recipe);
+    }
+
+    private boolean hasOutputRoom(ReactionChamberRecipe recipe) {
+        for (FluidStack product : recipe.getFluidOutputs()) {
+            if (hasFluid(product))
+                continue;
+            boolean freeSlot = false;
+            for (FluidStack gas : gasContents) {
+                if (gas.isEmpty()) {
+                    freeSlot = true;
+                    break;
+                }
+            }
+            if (!freeSlot)
+                return false;
+        }
+
+        for (ItemStack product : recipe.getItemOutputs()) {
+            if (product.isEmpty())
+                continue;
+            boolean room = false;
+            for (int i = ITEM_OUTPUT_START; i < ITEM_SLOTS; i++) {
+                ItemStack stack = itemInventory.getStackInSlot(i);
+                if (stack.isEmpty()
+                        || ItemStack.isSameItemSameComponents(stack, product)) {
+                    room = true;
+                    break;
+                }
+            }
+            if (!room)
+                return false;
+        }
+        return true;
+    }
+
+    private boolean hasFluid(FluidStack fluid) {
+        for (FluidStack gas : gasContents) {
+            if (!gas.isEmpty() && FluidStack.isSameFluidSameComponents(gas, fluid))
+                return true;
+        }
+        return false;
+    }
+
+    private double remainingInputExtent(ReactionChamberRecipe recipe) {
+        double remaining = Double.POSITIVE_INFINITY;
+        boolean hasInput = false;
+        for (ReactionChamberRecipe.ItemInput input : recipe.getItemInputs()) {
+            hasInput = true;
+            remaining = Math.min(remaining,
+                    countItemInput(input.ingredient()) / (double) input.count());
+        }
+        for (ReactionChamberRecipe.FluidInput input : recipe.getFluidInputs()) {
+            hasInput = true;
+            remaining = Math.min(remaining,
+                    getFluidAmount(input.fluid()) / (double) input.fluid().getAmount());
+        }
+        return hasInput ? Math.max(0.0, remaining) : 0.0;
+    }
+
+    private double remainingOutputExtent(ReactionChamberRecipe recipe) {
+        long netItems = 0;
+        for (ItemStack product : recipe.getItemOutputs())
+            netItems += product.getCount();
+        for (ReactionChamberRecipe.ItemInput input : recipe.getItemInputs())
+            netItems -= input.count();
+        long netSpaceMb = netItems * SOLID_VOLUME_MB_PER_ITEM;
+        double netGasWeightedMb = 0.0;
+        for (FluidStack product : recipe.getFluidOutputs()) {
+            if (isGas(product))
+                netGasWeightedMb += product.getAmount() * GasPressure.getPressureFactor(product);
+            else
+                netSpaceMb += product.getAmount();
+        }
+        for (ReactionChamberRecipe.FluidInput input : recipe.getFluidInputs()) {
+            if (isGas(input.fluid()))
+                netGasWeightedMb -= input.fluid().getAmount()
+                        * GasPressure.getPressureFactor(input.fluid());
+            else
+                netSpaceMb -= input.fluid().getAmount();
+        }
+
+        double limit = Double.POSITIVE_INFINITY;
+        long capacity = getCapacityMb();
+        if (netSpaceMb > 0L) {
+            long freeMb = Math.max(0L, capacity - getSolidVolumeMb() - getTotalLiquidMb());
+            limit = Math.min(limit, freeMb / (double) netSpaceMb);
+        }
+        long headspace = getGasHeadspaceMb();
+        double headroom = (double) getMaxPressure() * headspace - getWeightedGasMb();
+        if (headroom < 0.0)
+            return 0.0;
+        double pressureSlope = netGasWeightedMb + (double) getMaxPressure() * netSpaceMb;
+        if (pressureSlope > 0.0)
+            limit = Math.min(limit, headroom / pressureSlope);
+        return limit;
+    }
+
+    private boolean advanceReaction(ReactionChamberRecipe recipe, ActiveReaction active) {
+        double remaining = Math.min(remainingInputExtent(recipe), remainingOutputExtent(recipe));
+        double rate = reactionRate(recipe);
+        if (remaining <= 0.0 || rate <= 0.0)
+            return false;
+        double step = Math.min(rate, remaining);
+        if (step <= 0.0)
+            return false;
+        double oldExtent = active.extent;
+        double newExtent = Math.min(oldExtent + step, oldExtent + remaining);
+        for (int attempt = 0; attempt < 8 && newExtent > oldExtent; attempt++) {
+            FluidStack[] gases = copyGasContents();
+            ItemStack[] items = copyItemContents();
+            boolean changedContent = false;
+            boolean fits = true;
+
+            for (ReactionChamberRecipe.FluidInput input : recipe.getFluidInputs()) {
+                int delta = extentDelta(oldExtent, newExtent, input.fluid().getAmount());
+                if (delta <= 0)
+                    continue;
+                if (!consumeGasAmount(gases, input.fluid(), delta)) {
+                    fits = false;
+                    break;
+                }
+                changedContent = true;
+            }
+            if (fits) {
+                for (ReactionChamberRecipe.ItemInput input : recipe.getItemInputs()) {
+                    int delta = extentDelta(oldExtent, newExtent, input.count());
+                    if (delta <= 0)
+                        continue;
+                    if (!consumeItemAmount(items, input.ingredient(), delta)) {
+                        fits = false;
+                        break;
+                    }
+                    changedContent = true;
+                }
+            }
+
+            int capacity = getCapacityMb();
+            if (fits) {
+                for (FluidStack product : recipe.getFluidOutputs()) {
+                    int delta = extentDelta(oldExtent, newExtent, product.getAmount());
+                    if (delta <= 0)
+                        continue;
+                    FluidStack addition = product.copy();
+                    addition.setAmount(delta);
+                    if (!addGas(gases, addition)) {
+                        fits = false;
+                        break;
+                    }
+                    changedContent = true;
+                }
+            }
+            if (fits) {
+                for (ItemStack product : recipe.getItemOutputs()) {
+                    int delta = extentDelta(oldExtent, newExtent, product.getCount());
+                    if (delta <= 0)
+                        continue;
+                    ItemStack addition = product.copy();
+                    addition.setCount(delta);
+                    if (!addItemOutputs(items, addition)) {
+                        fits = false;
+                        break;
+                    }
+                    changedContent = true;
+                }
+            }
+            if (fits) {
+                long itemTotal = 0;
+                for (ItemStack stack : items) {
+                    if (!stack.isEmpty())
+                        itemTotal += stack.getCount();
+                }
+                long solidMb = itemTotal * SOLID_VOLUME_MB_PER_ITEM;
+                long liquidMb = 0;
+                double weightedGasMb = 0.0;
+                for (FluidStack gas : gases) {
+                    if (gas.isEmpty())
+                        continue;
+                    if (isGas(gas))
+                        weightedGasMb += gas.getAmount() * GasPressure.getPressureFactor(gas);
+                    else
+                        liquidMb += gas.getAmount();
+                }
+                if (solidMb + liquidMb > capacity) {
+                    fits = false;
+                } else if (weightedGasMb > 0.0) {
+                    long headspace = capacity - solidMb - liquidMb;
+                    if (headspace <= 0L || weightedGasMb > (double) getMaxPressure() * headspace)
+                        fits = false;
+                }
+            }
+
+            if (fits) {
+                for (int i = 0; i < gasContents.length; i++)
+                    gasContents[i] = gases[i];
+                updatingItemSlots = true;
+                try {
+                    for (int i = 0; i < ITEM_SLOTS; i++)
+                        itemInventory.setStackInSlot(i, items[i]);
+                } finally {
+                    updatingItemSlots = false;
+                }
+                active.extent = newExtent;
+                if (changedContent)
+                    contentsChanged = true;
+                return true;
+            }
+            newExtent = Math.nextDown(newExtent);
+        }
+        return false;
+    }
+
+    private static long amountAt(double extent, int amountPerBatch) {
+        double value = extent * amountPerBatch;
+        return (long) Math.floor(value + Math.max(1.0e-9, Math.abs(value) * 1.0e-12));
+    }
+
+    private static int extentDelta(double oldExtent, double newExtent, int amountPerBatch) {
+        return (int) (amountAt(newExtent, amountPerBatch) - amountAt(oldExtent, amountPerBatch));
+    }
+
+    private double concentrationFactor(ReactionChamberRecipe recipe) {
+        double factor = 1.0;
+        for (ReactionChamberRecipe.ItemInput input : recipe.getItemInputs()) {
+            double activity = countItemInput(input.ingredient()) / (double) input.count();
+            factor = ReactionKinetics.multiplyConcentration(factor, activity, input.order());
+        }
+        for (ReactionChamberRecipe.FluidInput input : recipe.getFluidInputs()) {
+            double activity = getFluidAmount(input.fluid()) / (double) input.fluid().getAmount();
+            factor = ReactionKinetics.multiplyConcentration(factor, activity, input.order());
+        }
+        return factor;
+    }
+
+    private double reactionRate(ReactionChamberRecipe recipe) {
+        double compression = gasCompressionFactor();
+        double pressureFactor = ReactionKinetics.pressureFactor(recipe, compression);
+        return ReactionKinetics.rate(recipe, concentrationFactor(recipe),
+                ReactionKinetics.CHAMBER_TEMPERATURE_K, pressureFactor);
+    }
+
+    private double gasCompressionFactor() {
+        long headspaceMb = getGasHeadspaceMb();
+        if (headspaceMb <= 0)
+            return Double.POSITIVE_INFINITY;
+        return getCapacityMb() / (double) headspaceMb;
     }
 
     private long getFluidAmount(FluidStack requirement) {
@@ -390,87 +805,73 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         return available;
     }
 
-    private ReactionChamberRecipe findRecipe() {
-        for (ReactionChamberRecipe recipe : ReactionChamberRecipes.getRecipes()) {
-            if (inputsAvailable(recipe) && simulateApply(recipe) != null)
-                return recipe;
+    private void refreshRates() {
+        Map<ResourceLocation, ReactionChamberRecipe> recipesById = new HashMap<>();
+        for (ReactionChamberRecipe recipe : ReactionChamberRecipes.getRecipes())
+            recipesById.put(recipe.getId(), recipe);
+
+        List<RateInfo> rates = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, ActiveReaction> entry : activeReactions.entrySet()) {
+            ReactionChamberRecipe recipe = recipesById.get(entry.getKey());
+            if (recipe == null)
+                continue;
+            long etaSeconds = estimateEtaSeconds(recipe, entry.getValue());
+            rates.add(new RateInfo(recipe.getTranslationKey(), (float) reactionRate(recipe), etaSeconds));
         }
-        return null;
+        if (rates.equals(syncedRates))
+            return;
+        syncedRates = List.copyOf(rates);
+        sendData();
     }
 
-    private boolean inputsAvailable(ReactionChamberRecipe recipe) {
-        if (recipe.getItemInput() != null) {
-            ItemStack input = itemInventory.getStackInSlot(0);
-            if (input.getCount() < recipe.getItemInputCount() || !recipe.getItemInput().test(input))
-                return false;
-        }
-        for (FluidStack requirement : recipe.getFluidInputs()) {
-            if (getFluidAmount(requirement) < requirement.getAmount())
-                return false;
-        }
-        return true;
-    }
-
-    private ApplyResult simulateApply(ReactionChamberRecipe recipe) {
+    private FluidStack[] copyGasContents() {
         FluidStack[] gases = new FluidStack[gasContents.length];
         for (int i = 0; i < gasContents.length; i++)
             gases[i] = gasContents[i].isEmpty() ? FluidStack.EMPTY : gasContents[i].copy();
+        return gases;
+    }
 
-        ItemStack input = itemInventory.getStackInSlot(0).copy();
-        ItemStack output = itemInventory.getStackInSlot(1).copy();
-
-        if (recipe.getItemInput() != null) {
-            if (input.getCount() < recipe.getItemInputCount() || !recipe.getItemInput().test(input))
-                return null;
-            input.shrink(recipe.getItemInputCount());
-            if (input.isEmpty())
-                input = ItemStack.EMPTY;
+    private ItemStack[] copyItemContents() {
+        ItemStack[] items = new ItemStack[ITEM_SLOTS];
+        for (int i = 0; i < ITEM_SLOTS; i++) {
+            ItemStack stack = itemInventory.getStackInSlot(i);
+            items[i] = stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
         }
+        return items;
+    }
 
-        for (FluidStack requirement : recipe.getFluidInputs()) {
-            if (!consumeGas(gases, requirement))
-                return null;
+    private long countItemInput(Ingredient ingredient) {
+        long count = 0;
+        for (int i = 0; i < ITEM_INPUT_SLOTS; i++) {
+            ItemStack stack = itemInventory.getStackInSlot(i);
+            if (!stack.isEmpty() && ingredient.test(stack))
+                count += stack.getCount();
         }
+        return count;
+    }
 
-        long total = 0;
-        for (FluidStack gas : gases)
-            total += gas.getAmount();
-        int capacity = getCapacityMb();
-
-        for (FluidStack product : recipe.getFluidOutputs()) {
-            if (total + product.getAmount() > capacity)
-                return null;
-            if (!addGas(gases, product))
-                return null;
-            total += product.getAmount();
-        }
-
-        ItemStack itemOutput = recipe.getItemOutput();
-        if (!itemOutput.isEmpty()) {
-            if (output.isEmpty()) {
-                output = itemOutput.copy();
-            } else if (ItemStack.isSameItemSameComponents(output, itemOutput)) {
-                if (output.getCount() + itemOutput.getCount() > output.getMaxStackSize())
-                    return null;
-                output.grow(itemOutput.getCount());
-            } else {
-                return null;
+    public List<ItemStack> getMergedSolids() {
+        List<ItemStack> merged = new ArrayList<>();
+        for (int i = 0; i < ITEM_SLOTS; i++) {
+            ItemStack stack = itemInventory.getStackInSlot(i);
+            if (stack.isEmpty())
+                continue;
+            boolean combined = false;
+            for (ItemStack existing : merged) {
+                if (ItemStack.isSameItemSameComponents(existing, stack)) {
+                    existing.setCount(existing.getCount() + stack.getCount());
+                    combined = true;
+                    break;
+                }
             }
+            if (!combined)
+                merged.add(stack.copy());
         }
-
-        return new ApplyResult(gases, input, output);
+        return merged;
     }
 
-    private void applyResult(ApplyResult result) {
-        for (int i = 0; i < gasContents.length; i++)
-            gasContents[i] = result.gases()[i];
-        itemInventory.setStackInSlot(0, result.input());
-        itemInventory.setStackInSlot(1, result.output());
-        onGasChanged();
-    }
-
-    private boolean consumeGas(FluidStack[] gases, FluidStack requirement) {
-        int remaining = requirement.getAmount();
+    private static boolean consumeGasAmount(FluidStack[] gases, FluidStack requirement, int amount) {
+        int remaining = amount;
         for (int i = 0; i < gases.length && remaining > 0; i++) {
             if (gases[i].isEmpty() || !FluidStack.isSameFluidSameComponents(gases[i], requirement))
                 continue;
@@ -481,6 +882,53 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             remaining -= take;
         }
         return remaining == 0;
+    }
+
+    private static boolean consumeItemAmount(ItemStack[] items, Ingredient ingredient, int amount) {
+        int remaining = amount;
+        for (int i = 0; i < ITEM_INPUT_SLOTS && remaining > 0; i++) {
+            ItemStack stack = items[i];
+            if (stack.isEmpty() || !ingredient.test(stack))
+                continue;
+            int take = Math.min(remaining, stack.getCount());
+            stack.shrink(take);
+            if (stack.isEmpty())
+                items[i] = ItemStack.EMPTY;
+            remaining -= take;
+        }
+        return remaining == 0;
+    }
+
+    private static boolean addItemOutputs(ItemStack[] items, ItemStack product) {
+        int remaining = product.getCount();
+        for (int i = ITEM_OUTPUT_START; i < ITEM_SLOTS && remaining > 0; i++) {
+            ItemStack stack = items[i];
+            if (stack.isEmpty() || !ItemStack.isSameItemSameComponents(stack, product))
+                continue;
+            stack.grow(remaining);
+            remaining = 0;
+            break;
+        }
+        for (int i = ITEM_OUTPUT_START; i < ITEM_SLOTS && remaining > 0; i++) {
+            if (!items[i].isEmpty())
+                continue;
+            ItemStack placed = product.copy();
+            placed.setCount(remaining);
+            items[i] = placed;
+            remaining = 0;
+        }
+        return remaining == 0;
+    }
+
+    private long estimateEtaSeconds(ReactionChamberRecipe recipe, ActiveReaction active) {
+        double remaining = Math.min(remainingInputExtent(recipe), remainingOutputExtent(recipe));
+        double rate = reactionRate(recipe);
+        if (remaining <= 0.0 || rate <= 0.0)
+            return 1L;
+        double seconds = remaining / rate / 20.0;
+        if (!Double.isFinite(seconds) || seconds >= Long.MAX_VALUE)
+            return Long.MAX_VALUE;
+        return Math.max(1L, (long) Math.ceil(seconds));
     }
 
     private boolean addGas(FluidStack[] gases, FluidStack product) {
@@ -512,30 +960,29 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
 
     private void trimToCapacity() {
         int capacity = getCapacityMb();
-        long total = 0;
-        for (FluidStack gas : gasContents)
-            total += gas.getAmount();
-
-        for (int i = gasContents.length - 1; i >= 0 && total > capacity; i--) {
-            FluidStack gas = gasContents[i];
-            if (gas.isEmpty())
+        long solidMb = getSolidVolumeMb();
+        long allowedLiquidMb = Math.max(0L, capacity - solidMb);
+        long excess = getTotalLiquidMb() - allowedLiquidMb;
+        for (int i = gasContents.length - 1; i >= 0 && excess > 0; i--) {
+            FluidStack fluid = gasContents[i];
+            if (fluid.isEmpty() || isGas(fluid))
                 continue;
-            int excess = (int) Math.min(gas.getAmount(), total - capacity);
-            gas.shrink(excess);
-            total -= excess;
-            if (gas.isEmpty())
+            int removed = (int) Math.min(fluid.getAmount(), excess);
+            fluid.shrink(removed);
+            excess -= removed;
+            if (fluid.isEmpty())
                 gasContents[i] = FluidStack.EMPTY;
+        }
+        if (getGasHeadspaceMb() <= 0L && getWeightedGasMb() > 0.0) {
+            for (int i = 0; i < gasContents.length; i++) {
+                if (isGas(gasContents[i]))
+                    gasContents[i] = FluidStack.EMPTY;
+            }
         }
     }
 
     private int fillGas(FluidStack resource, FluidAction action) {
         if (resource.isEmpty())
-            return 0;
-
-        int capacity = getCapacityMb();
-        int total = getTotalGasMb();
-        int space = capacity - total;
-        if (space <= 0)
             return 0;
 
         int target = -1;
@@ -556,7 +1003,22 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         if (target < 0)
             return 0;
 
-        int filled = Math.min(resource.getAmount(), space);
+        int filled;
+        if (isGas(resource)) {
+            long headspace = getGasHeadspaceMb();
+            if (headspace <= 0L)
+                return 0;
+            double factor = GasPressure.getPressureFactor(resource);
+            double room = ((double) getMaxPressure() * headspace - getWeightedGasMb()) / factor;
+            if (room <= 0.0)
+                return 0;
+            filled = (int) Math.min(resource.getAmount(), Math.floor(room + 1.0e-6));
+        } else {
+            int space = getFluidCapacityMb() - getTotalLiquidMb();
+            if (space <= 0)
+                return 0;
+            filled = Math.min(resource.getAmount(), space);
+        }
         if (filled <= 0)
             return 0;
 
@@ -682,8 +1144,10 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         controller = null;
         width = 1;
         height = 1;
-        activeRecipe = null;
-        reactionProgress = 0;
+        activeReactions.clear();
+        syncedRates = List.of();
+        nextReactionStartOrder = 0;
+        contentsChanged = false;
 
         BlockState state = getBlockState();
         if (state.getBlock() instanceof ReactionChamberBlock) {
@@ -896,10 +1360,14 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 }
             }
 
-            itemInventory.deserializeNBT(registries, compound.getCompound("Items"));
-            reactionProgress = compound.getFloat("Progress");
-            activeRecipe = null;
+            readItems(compound, registries);
+            readReactionProgress(compound);
+            syncedRates = readRates(compound);
             trimToCapacity();
+        } else {
+            activeReactions.clear();
+            syncedRates = List.of();
+            nextReactionStartOrder = 0;
         }
 
         if (clientPacket) {
@@ -936,8 +1404,19 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             }
             compound.put("GasContents", gasList);
             compound.putInt("GasFormat", GAS_FORMAT);
-            compound.put("Items", itemInventory.serializeNBT(registries));
-            compound.putFloat("Progress", reactionProgress);
+            compound.putInt("SolidsFormat", SOLIDS_FORMAT);
+            writeSolidItems(compound, registries);
+            writeReactionProgress(compound);
+
+            ListTag rateList = new ListTag();
+            for (RateInfo info : syncedRates) {
+                CompoundTag rateTag = new CompoundTag();
+                rateTag.putString("Name", info.recipeKey());
+                rateTag.putFloat("Rate", info.rate());
+                rateTag.putLong("Eta", info.etaSeconds());
+                rateList.add(rateTag);
+            }
+            compound.put("SyncedRates", rateList);
         }
 
         super.write(compound, registries, clientPacket);
@@ -952,7 +1431,150 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         }
     }
 
-    private record ApplyResult(FluidStack[] gases, ItemStack input, ItemStack output) {
+    private record RateInfo(String recipeKey, float rate, long etaSeconds) {
+        Component name() {
+            return Component.translatable(recipeKey);
+        }
+    }
+
+    private record StoredReaction(ResourceLocation id, double extent, long startOrder) {
+    }
+
+    private void writeSolidItems(CompoundTag compound, HolderLookup.Provider registries) {
+        ListTag list = new ListTag();
+        for (int i = 0; i < ITEM_SLOTS; i++) {
+            ItemStack stack = itemInventory.getStackInSlot(i);
+            if (stack.isEmpty())
+                continue;
+            CompoundTag entry = new CompoundTag();
+            entry.putInt("Slot", i);
+            entry.putInt("Count", stack.getCount());
+            ItemStack single = stack.copy();
+            single.setCount(1);
+            entry.put("Stack", single.save(registries, new CompoundTag()));
+            list.add(entry);
+        }
+        compound.put("SolidItems", list);
+    }
+
+    private void readItems(CompoundTag compound, HolderLookup.Provider registries) {
+        updatingItemSlots = true;
+        try {
+            int format = compound.getInt("SolidsFormat");
+            for (int i = 0; i < ITEM_SLOTS; i++)
+                itemInventory.setStackInSlot(i, ItemStack.EMPTY);
+            if (format >= SOLIDS_FORMAT) {
+                ListTag list = compound.getList("SolidItems", Tag.TAG_COMPOUND);
+                for (int i = 0; i < list.size(); i++) {
+                    CompoundTag entry = list.getCompound(i);
+                    int slot = entry.getInt("Slot");
+                    int count = entry.getInt("Count");
+                    if (slot < 0 || slot >= ITEM_SLOTS || count <= 0)
+                        continue;
+                    ItemStack stack = ItemStack.parseOptional(registries, entry.getCompound("Stack"));
+                    if (stack.isEmpty())
+                        continue;
+                    stack.setCount(count);
+                    itemInventory.setStackInSlot(slot, stack);
+                }
+                return;
+            }
+            CompoundTag itemsTag = compound.getCompound("Items");
+            if (format < LEGACY_SOLIDS_FORMAT) {
+                if (itemsTag.contains("Items", Tag.TAG_LIST)) {
+                    ItemStackHandler legacy = new ItemStackHandler(2);
+                    legacy.deserializeNBT(registries, itemsTag);
+                    itemInventory.setStackInSlot(0, legacy.getStackInSlot(0));
+                    itemInventory.setStackInSlot(ITEM_OUTPUT_START, legacy.getStackInSlot(1));
+                }
+                return;
+            }
+            if (format < LEGACY_SOLIDS_FORMAT_3) {
+                if (itemsTag.contains("Items", Tag.TAG_LIST)) {
+                    ItemStackHandler legacy = new ItemStackHandler(LEGACY_SOLIDS_SLOTS);
+                    legacy.deserializeNBT(registries, itemsTag);
+                    for (int i = 0; i < LEGACY_SOLIDS_INPUT_SLOTS; i++)
+                        itemInventory.setStackInSlot(i, legacy.getStackInSlot(i));
+                    for (int i = 0; i < LEGACY_SOLIDS_SLOTS - LEGACY_SOLIDS_INPUT_SLOTS; i++)
+                        itemInventory.setStackInSlot(ITEM_OUTPUT_START + i,
+                                legacy.getStackInSlot(LEGACY_SOLIDS_INPUT_SLOTS + i));
+                }
+                return;
+            }
+            if (itemsTag.contains("Items", Tag.TAG_LIST)) {
+                ItemStackHandler legacy = new ItemStackHandler(ITEM_SLOTS);
+                legacy.deserializeNBT(registries, itemsTag);
+                for (int i = 0; i < ITEM_SLOTS; i++)
+                    itemInventory.setStackInSlot(i, legacy.getStackInSlot(i));
+            }
+        } finally {
+            updatingItemSlots = false;
+        }
+    }
+
+    private static final class ActiveReaction {
+        private double extent;
+        private final long startOrder;
+
+        private ActiveReaction(double extent, long startOrder) {
+            this.extent = extent;
+            this.startOrder = startOrder;
+        }
+    }
+
+    private void readReactionProgress(CompoundTag compound) {
+        activeReactions.clear();
+        ListTag progressList = compound.getList("ReactionProgress", Tag.TAG_COMPOUND);
+        List<StoredReaction> loaded = new ArrayList<>();
+        for (int i = 0; i < progressList.size(); i++) {
+            CompoundTag progressTag = progressList.getCompound(i);
+            ResourceLocation id = ResourceLocation.tryParse(progressTag.getString("Id"));
+            if (id == null)
+                continue;
+            if (!progressTag.contains("Extent", Tag.TAG_DOUBLE))
+                continue;
+            double extent = progressTag.getDouble("Extent");
+            if (!Double.isFinite(extent) || extent < 0.0)
+                continue;
+            loaded.add(new StoredReaction(id, extent, progressTag.getLong("Start")));
+        }
+        loaded.sort(Comparator.comparingLong(StoredReaction::startOrder));
+        long nextStartOrder = compound.getLong("NextReactionStartOrder");
+        for (StoredReaction reaction : loaded) {
+            if (activeReactions.containsKey(reaction.id()))
+                continue;
+            activeReactions.put(reaction.id(), new ActiveReaction(reaction.extent(), reaction.startOrder()));
+            nextStartOrder = Math.max(nextStartOrder, reaction.startOrder() + 1);
+        }
+        nextReactionStartOrder = nextStartOrder;
+    }
+
+    private void writeReactionProgress(CompoundTag compound) {
+        ListTag progressList = new ListTag();
+        for (Map.Entry<ResourceLocation, ActiveReaction> entry : activeReactions.entrySet()) {
+            CompoundTag progressTag = new CompoundTag();
+            progressTag.putString("Id", entry.getKey().toString());
+            progressTag.putDouble("Extent", entry.getValue().extent);
+            progressTag.putLong("Start", entry.getValue().startOrder);
+            progressList.add(progressTag);
+        }
+        compound.put("ReactionProgress", progressList);
+        compound.putLong("NextReactionStartOrder", nextReactionStartOrder);
+    }
+
+    private static List<RateInfo> readRates(CompoundTag compound) {
+        ListTag rateList = compound.getList("SyncedRates", Tag.TAG_COMPOUND);
+        if (rateList.isEmpty())
+            return List.of();
+        List<RateInfo> rates = new ArrayList<>(rateList.size());
+        for (int i = 0; i < rateList.size(); i++) {
+            CompoundTag rateTag = rateList.getCompound(i);
+            String name = rateTag.getString("Name");
+            if (name.isEmpty())
+                continue;
+            rates.add(new RateInfo(name, rateTag.getFloat("Rate"), rateTag.getLong("Eta")));
+        }
+        return List.copyOf(rates);
     }
 
     private class GasFluidHandler implements IFluidHandler {
@@ -971,7 +1593,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
 
         @Override
         public int getTankCapacity(int tank) {
-            return getCapacityMb();
+            return getFluidCapacityMb();
         }
 
         @Override
