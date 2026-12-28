@@ -93,6 +93,10 @@ public final class Solution {
         return k;
     }
 
+    public CoreModel model() {
+        return model;
+    }
+
     public double reactivity() {
         return (k - 1.0) / k;
     }

@@ -1,12 +1,17 @@
 package com.example.nuclearmod.solver;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 public final class GameCore {
 
     private GameCore() {
     }
 
     public static Material[] builderMaterials() {
-        return IaeaBenchmark.PALETTE.clone();
+        return LatticeLibrary.acp100().builderPalette();
     }
 
     public static CoreModel build5x5(double[] enrichmentByLayer,
@@ -17,25 +22,39 @@ public final class GameCore {
         if (enrichmentByLayer == null || enrichmentByLayer.length != 5) {
             throw new IllegalArgumentException("enrichmentByLayer must have five entries");
         }
-
-        Material[] palette = new Material[7];
-        for (int layer = 0; layer < 5; layer++) {
-            double enrichment = enrichmentByLayer[layer];
-            if (enrichment < 0.0) {
-                throw new IllegalArgumentException("Enrichment must not be negative");
+        double[][][] enrichmentByBlock = new double[5][5][5];
+        for (int k = 0; k < 5; k++) {
+            for (int j = 0; j < 5; j++) {
+                for (int i = 0; i < 5; i++) {
+                    enrichmentByBlock[k][j][i] = enrichmentByLayer[k];
+                }
             }
-            double scale = enrichment / 0.04;
-            palette[layer] = Material.withDefaultNu("Fuel layer " + (layer + 1),
-                    1.5, 0.4, 0.02, 0.010, 0.010 + 0.070 * scale, 0.0, 0.135 * scale);
         }
-        int water = 5;
-        int control = 6;
-        double waterA2 = 0.010 + 0.0426 * (boronPpm / 1000.0);
-        palette[water] = Material.withDefaultNu("Water", 2.0, 0.3, 0.04,
-                0.0, waterA2, 0.0, 0.0);
-        palette[control] = Material.withDefaultNu("Control cell", 2.0, 0.3, 0.04,
-                0.0, waterA2 + controlVolumeFraction * 11.3, 0.0, 0.0);
+        return build5x5(enrichmentByBlock, controlInsertion, boronPpm,
+                controlVolumeFraction, reflector);
+    }
 
+    public static CoreModel build5x5(double[][][] enrichmentByBlock,
+                                      double controlInsertion,
+                                      double boronPpm,
+                                      double controlVolumeFraction,
+                                      boolean reflector) {
+        if (enrichmentByBlock == null || enrichmentByBlock.length != 5) {
+            throw new IllegalArgumentException("enrichmentByBlock must be 5x5x5");
+        }
+        for (int k = 0; k < 5; k++) {
+            if (enrichmentByBlock[k] == null || enrichmentByBlock[k].length != 5) {
+                throw new IllegalArgumentException("enrichmentByBlock must be 5x5x5");
+            }
+            for (int j = 0; j < 5; j++) {
+                if (enrichmentByBlock[k][j] == null
+                        || enrichmentByBlock[k][j].length != 5) {
+                    throw new IllegalArgumentException("enrichmentByBlock must be 5x5x5");
+                }
+            }
+        }
+
+        FuelMaterialModel fuelModel = new FuelMaterialModel(LatticeLibrary.acp100(), 0.04);
         String[] layout = {
                 "FWWWF",
                 "WWCWW",
@@ -43,6 +62,86 @@ public final class GameCore {
                 "WWCWW",
                 "FWWWF"
         };
+        Material[][][] fuelMaterials = new Material[5][5][5];
+        for (int k = 0; k < 5; k++) {
+            for (int j = 0; j < 5; j++) {
+                for (int i = 0; i < 5; i++) {
+                    if (layout[j].charAt(i) != 'F') {
+                        continue;
+                    }
+                    double enrichment = enrichmentByBlock[k][j][i];
+                    if (!Double.isFinite(enrichment) || enrichment < 0.0 || enrichment > 1.0) {
+                        throw new IllegalArgumentException(
+                                "Fuel enrichment must be between 0 and 1: " + enrichment);
+                    }
+                    fuelMaterials[k][j][i] = fuelModel.materialFor(enrichment);
+                }
+            }
+        }
+        return build5x5FromFuelMaterials(fuelMaterials, controlInsertion, boronPpm,
+                controlVolumeFraction, reflector);
+    }
+
+    public static CoreModel build5x5FromFuelMaterials(Material[][][] fuelMaterials,
+                                                      double controlInsertion,
+                                                      double boronPpm,
+                                                      double controlVolumeFraction,
+                                                      boolean reflector) {
+        if (fuelMaterials == null || fuelMaterials.length != 5) {
+            throw new IllegalArgumentException("fuelMaterials must be 5x5x5");
+        }
+        for (int k = 0; k < 5; k++) {
+            if (fuelMaterials[k] == null || fuelMaterials[k].length != 5) {
+                throw new IllegalArgumentException("fuelMaterials must be 5x5x5");
+            }
+            for (int j = 0; j < 5; j++) {
+                if (fuelMaterials[k][j] == null || fuelMaterials[k][j].length != 5) {
+                    throw new IllegalArgumentException("fuelMaterials must be 5x5x5");
+                }
+            }
+        }
+        String[] layout = {
+                "FWWWF",
+                "WWCWW",
+                "WCFCW",
+                "WWCWW",
+                "FWWWF"
+        };
+        Map<Material, Integer> fuelIndex = new LinkedHashMap<>();
+        List<Material> materials = new ArrayList<>();
+        for (int k = 0; k < 5; k++) {
+            for (int j = 0; j < 5; j++) {
+                for (int i = 0; i < 5; i++) {
+                    if (layout[j].charAt(i) != 'F') {
+                        continue;
+                    }
+                    Material material = fuelMaterials[k][j][i];
+                    if (material == null) {
+                        throw new IllegalArgumentException("Missing fuel material at cell "
+                                + i + "," + j + "," + k);
+                    }
+                    if (!fuelIndex.containsKey(material)) {
+                        fuelIndex.put(material, materials.size());
+                        materials.add(material);
+                    }
+                }
+            }
+        }
+        int water = materials.size();
+        LatticeLibrary library = LatticeLibrary.acp100();
+        Material waterBase = library.radialWater();
+        double waterA2 = waterBase.sa2() + 0.0426 * (boronPpm / 1000.0);
+        materials.add(new Material("Water",
+                waterBase.d1(), waterBase.d2(), waterBase.s12(),
+                waterBase.sa1(), waterA2,
+                0.0, 0.0, 0.0, 0.0, waterBase.discontinuityFactors()));
+        int control = materials.size();
+        materials.add(new Material("Control cell",
+                waterBase.d1(), waterBase.d2(), waterBase.s12(),
+                waterBase.sa1(), waterA2 + controlVolumeFraction * 11.3,
+                0.0, 0.0, 0.0, 0.0, waterBase.discontinuityFactors()));
+        Material[] palette = materials.toArray(new Material[0]);
+
         int n = 5;
         int nz = 5;
         int insertedLayers = Math.max(0, Math.min(nz,
@@ -59,7 +158,7 @@ public final class GameCore {
                     char c = layout[j].charAt(i);
                     int material;
                     if (c == 'F') {
-                        material = k;
+                        material = fuelIndex.get(fuelMaterials[k][j][i]);
                     } else if (c == 'C') {
                         material = k >= nz - insertedLayers ? control : water;
                     } else {
@@ -124,7 +223,8 @@ public final class GameCore {
                 }
             }
         }
-        return CoreModel.fromBlocks(blocks, 20.0, refine, IaeaBenchmark.PALETTE);
+        return CoreModel.fromBlocks(blocks, 20.0, refine,
+                LatticeLibrary.acp100().builderPalette());
     }
 
     private static int patternMaterial(char c) {

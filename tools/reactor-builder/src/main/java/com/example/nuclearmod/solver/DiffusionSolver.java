@@ -25,6 +25,8 @@ public final class DiffusionSolver {
 
         GroupMatrix fastGroup = new GroupMatrix(model, true, options.faceAveraging());
         GroupMatrix slowGroup = new GroupMatrix(model, false, options.faceAveraging());
+        boolean nonsymmetric = fastGroup.hasDiscontinuityFactors()
+                || slowGroup.hasDiscontinuityFactors();
         int size = fastGroup.size;
 
         int[] fuelIndex = new int[model.cellCount()];
@@ -111,7 +113,9 @@ public final class DiffusionSolver {
             for (int i = 0; i < fuelCount; i++) {
                 rhs[fuelIndex[i]] = source[i];
             }
-            innerSteps += fastGroup.solveCg(rhs, flux1, innerTolerance, MAX_INNER, scratch);
+            innerSteps += nonsymmetric
+                    ? fastGroup.solveBicgstab(rhs, flux1, innerTolerance, MAX_INNER)
+                    : fastGroup.solveCg(rhs, flux1, innerTolerance, MAX_INNER, scratch);
 
             Arrays.fill(rhs, 0.0);
             for (int q = 0; q < size; q++) {
@@ -119,7 +123,9 @@ public final class DiffusionSolver {
                     rhs[q] = s12[q] * flux1[q];
                 }
             }
-            innerSteps += slowGroup.solveCg(rhs, flux2, innerTolerance, MAX_INNER, scratch);
+            innerSteps += nonsymmetric
+                    ? slowGroup.solveBicgstab(rhs, flux2, innerTolerance, MAX_INNER)
+                    : slowGroup.solveCg(rhs, flux2, innerTolerance, MAX_INNER, scratch);
 
             production(flux1, flux2, fuelIndex, nsf1, nsf2, produced);
             double producedTotal = total(produced);

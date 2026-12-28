@@ -10,7 +10,8 @@ public record Material(
         double nsf1,
         double nsf2,
         double sf1,
-        double sf2) {
+        double sf2,
+        DiscontinuityFactors discontinuityFactors) {
 
     public static final double DEFAULT_NU = 2.43;
 
@@ -24,6 +25,16 @@ public record Material(
         if (s12 < 0.0 || sa1 < 0.0 || sa2 < 0.0 || nsf1 < 0.0 || nsf2 < 0.0) {
             throw new IllegalArgumentException("Cross sections must not be negative: " + name);
         }
+        if (discontinuityFactors == null) {
+            throw new IllegalArgumentException("Discontinuity factors must not be null");
+        }
+    }
+
+    public Material(String name, double d1, double d2, double s12,
+                    double sa1, double sa2, double nsf1, double nsf2,
+                    double sf1, double sf2) {
+        this(name, d1, d2, s12, sa1, sa2, nsf1, nsf2, sf1, sf2,
+                DiscontinuityFactors.UNIT);
     }
 
     public static Material withDefaultNu(
@@ -35,6 +46,11 @@ public record Material(
 
     public boolean isFissile() {
         return nsf1 > 0.0 || nsf2 > 0.0;
+    }
+
+    public Material withDiscontinuityFactors(DiscontinuityFactors factors) {
+        return new Material(name, d1, d2, s12, sa1, sa2, nsf1, nsf2,
+                sf1, sf2, factors);
     }
 
     public double kInfinity() {

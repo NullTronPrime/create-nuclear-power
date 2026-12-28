@@ -14,7 +14,7 @@ import java.util.Locale;
 public final class ReactorBuilder {
 
     private static final int DEFAULT_PORT = 8123;
-    private static final Material[] PALETTE = IaeaBenchmark.PALETTE;
+    private static final Material[] PALETTE = LatticeLibrary.acp100().builderPalette();
 
     private ReactorBuilder() {
     }

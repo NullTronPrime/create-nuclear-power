@@ -14,8 +14,12 @@ final class GroupMatrix {
     final double[] cx;
     final double[] cy;
     final double[] cz;
+    final double[] cxMinus;
+    final double[] cyMinus;
+    final double[] czMinus;
     final double[] edgeLoss;
     final FaceAveraging faceAveraging;
+    private final boolean hasDiscontinuityFactors;
     private final double sorOmega;
 
     GroupMatrix(CoreModel model, boolean fast) {
@@ -34,10 +38,14 @@ final class GroupMatrix {
         this.cx = new double[size];
         this.cy = new double[size];
         this.cz = new double[size];
+        this.cxMinus = new double[size];
+        this.cyMinus = new double[size];
+        this.czMinus = new double[size];
         this.edgeLoss = new double[size];
         Arrays.fill(diag, 1.0);
 
         double maxRatio = 0.0;
+        boolean discontinuity = false;
         for (int k = 0; k < nz; k++) {
             for (int j = 0; j < ny; j++) {
                 for (int i = 0; i < nx; i++) {
@@ -89,12 +97,28 @@ final class GroupMatrix {
                         }
                         double coefficient = face / (spacing * spacing);
                         diagonal += coefficient;
-                        if (dir == 1) {
-                            cx[p] = coefficient;
+                        double currentFactor = fast
+                                ? material.discontinuityFactors().fast(dir)
+                                : material.discontinuityFactors().thermal(dir);
+                        double neighbourFactor = fast
+                                ? neighbour.discontinuityFactors().fast(dir ^ 1)
+                                : neighbour.discontinuityFactors().thermal(dir ^ 1);
+                        double ratio = neighbourFactor / currentFactor;
+                        if (ratio != 1.0) {
+                            discontinuity = true;
+                        }
+                        if (dir == 0) {
+                            cxMinus[p] = coefficient * ratio;
+                        } else if (dir == 1) {
+                            cx[p] = coefficient * ratio;
+                        } else if (dir == 2) {
+                            cyMinus[p] = coefficient * ratio;
                         } else if (dir == 3) {
-                            cy[p] = coefficient;
-                        } else if (dir == 5) {
-                            cz[p] = coefficient;
+                            cy[p] = coefficient * ratio;
+                        } else if (dir == 4) {
+                            czMinus[p] = coefficient * ratio;
+                        } else {
+                            cz[p] = coefficient * ratio;
                         }
                     }
 
@@ -106,6 +130,7 @@ final class GroupMatrix {
                 }
             }
         }
+        this.hasDiscontinuityFactors = discontinuity;
         this.sorOmega = 2.0 / (1.0 + Math.sqrt(Math.max(1.0 - maxRatio * maxRatio, 1.0e-6)));
     }
 
@@ -142,13 +167,13 @@ final class GroupMatrix {
                         v -= cz[p] * x[p + sz];
                     }
                     if (i > 0) {
-                        v -= cx[p - 1] * x[p - 1];
+                        v -= cxMinus[p] * x[p - 1];
                     }
                     if (j > 0) {
-                        v -= cy[p - sy] * x[p - sy];
+                        v -= cyMinus[p] * x[p - sy];
                     }
                     if (k > 0) {
-                        v -= cz[p - sz] * x[p - sz];
+                        v -= czMinus[p] * x[p - sz];
                     }
                     out[p] = v;
                     result += x[p] * v;
@@ -243,6 +268,90 @@ final class GroupMatrix {
         return maxIter;
     }
 
+    int solveBicgstab(double[] b, double[] x, double tolerance, int maxIter) {
+        double[] r = new double[size];
+        double[] rHat = new double[size];
+        double[] p = new double[size];
+        double[] pHat = new double[size];
+        double[] v = new double[size];
+        double[] s = new double[size];
+        double[] sHat = new double[size];
+        double[] t = new double[size];
+        double[] ax = new double[size];
+
+        multiply(x, ax);
+        for (int i = 0; i < size; i++) {
+            r[i] = b[i] - ax[i];
+        }
+        double bnorm = Math.sqrt(dot(b, b));
+        if (bnorm <= 1.0e-300) {
+            return 0;
+        }
+        System.arraycopy(r, 0, rHat, 0, size);
+        double rho = 1.0;
+        double alpha = 1.0;
+        double omega = 1.0;
+        for (int it = 0; it < maxIter; it++) {
+            double rhoNew = dot(rHat, r);
+            if (Math.abs(rhoNew) <= 1.0e-300) {
+                return it;
+            }
+            if (it == 0) {
+                System.arraycopy(r, 0, p, 0, size);
+            } else {
+                double beta = (rhoNew / rho) * (alpha / omega);
+                for (int i = 0; i < size; i++) {
+                    p[i] = r[i] + beta * (p[i] - omega * v[i]);
+                }
+            }
+            for (int i = 0; i < size; i++) {
+                pHat[i] = p[i] / diag[i];
+            }
+            multiply(pHat, v);
+            double denominator = dot(rHat, v);
+            if (Math.abs(denominator) <= 1.0e-300) {
+                return it;
+            }
+            alpha = rhoNew / denominator;
+            for (int i = 0; i < size; i++) {
+                s[i] = r[i] - alpha * v[i];
+            }
+            double snorm = Math.sqrt(dot(s, s));
+            if (snorm <= tolerance * bnorm) {
+                for (int i = 0; i < size; i++) {
+                    x[i] += alpha * pHat[i];
+                }
+                return it + 1;
+            }
+            for (int i = 0; i < size; i++) {
+                sHat[i] = s[i] / diag[i];
+            }
+            multiply(sHat, t);
+            double tt = dot(t, t);
+            if (!(tt > 0.0)) {
+                for (int i = 0; i < size; i++) {
+                    x[i] += alpha * pHat[i];
+                }
+                return it + 1;
+            }
+            omega = dot(t, s) / tt;
+            for (int i = 0; i < size; i++) {
+                x[i] += alpha * pHat[i] + omega * sHat[i];
+            }
+            for (int i = 0; i < size; i++) {
+                r[i] = s[i] - omega * t[i];
+            }
+            if (Math.sqrt(dot(r, r)) <= tolerance * bnorm) {
+                return it + 1;
+            }
+            if (Math.abs(omega) <= 1.0e-300) {
+                return it + 1;
+            }
+            rho = rhoNew;
+        }
+        return maxIter;
+    }
+
     int solveSor(double[] b, double[] x, double omega, int maxIter, double[] scratch) {
         double[] ax = scratch != null && scratch.length > 0 ? scratch : new double[size];
         for (int it = 0; it < maxIter; it++) {
@@ -271,13 +380,13 @@ final class GroupMatrix {
                             sum += cz[p] * x[p + sz];
                         }
                         if (i > 0) {
-                            sum += cx[p - 1] * x[p - 1];
+                            sum += cxMinus[p] * x[p - 1];
                         }
                         if (j > 0) {
-                            sum += cy[p - sy] * x[p - sy];
+                            sum += cyMinus[p] * x[p - sy];
                         }
                         if (k > 0) {
-                            sum += cz[p - sz] * x[p - sz];
+                            sum += czMinus[p] * x[p - sz];
                         }
                         if (diag[p] != 0.0) {
                             x[p] = (1.0 - omega) * x[p] + omega * sum / diag[p];
@@ -291,5 +400,9 @@ final class GroupMatrix {
 
     double sorOmega() {
         return sorOmega;
+    }
+
+    boolean hasDiscontinuityFactors() {
+        return hasDiscontinuityFactors;
     }
 }
