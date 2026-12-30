@@ -4,6 +4,9 @@ import java.util.Locale;
 
 public final class LatticeLibrary {
 
+    public static final double AGINCD_FAST_ABSORPTION = 0.0488;
+    public static final double AGINCD_THERMAL_ABSORPTION = 11.3;
+
     private final double[] enrichments;
     private final Material[] fuelMaterials;
     private final double[] betaEffective;
@@ -149,13 +152,14 @@ public final class LatticeLibrary {
         Material strong = fuel(0.0445);
         Material normal = fuel(0.04);
         Material water = radialWaterTrc;
-        double controlAbsorption = controlVolumeFraction * 11.3;
+        double controlFast = controlVolumeFraction * AGINCD_FAST_ABSORPTION;
+        double controlThermal = controlVolumeFraction * AGINCD_THERMAL_ABSORPTION;
         return new Material[]{
                 strong,
                 normal,
-                withThermalAbsorption(normal, controlAbsorption, " + control rod"),
+                withAbsorption(normal, controlFast, controlThermal, " + control rod"),
                 water,
-                withThermalAbsorption(water, controlAbsorption, " + control rod")
+                withAbsorption(water, controlFast, controlThermal, " + control rod")
         };
     }
 
@@ -175,12 +179,14 @@ public final class LatticeLibrary {
         return values[lower] + t * (values[upper] - values[lower]);
     }
 
-    private static Material withThermalAbsorption(Material base,
-                                                  double extraAbsorption,
-                                                  String suffix) {
+    private static Material withAbsorption(Material base,
+                                           double extraFastAbsorption,
+                                           double extraThermalAbsorption,
+                                           String suffix) {
         return new Material(base.name() + suffix,
                 base.d1(), base.d2(), base.s12(),
-                base.sa1(), base.sa2() + extraAbsorption,
+                base.sa1() + extraFastAbsorption,
+                base.sa2() + extraThermalAbsorption,
                 base.nsf1(), base.nsf2(),
                 base.sf1(), base.sf2(), base.discontinuityFactors());
     }

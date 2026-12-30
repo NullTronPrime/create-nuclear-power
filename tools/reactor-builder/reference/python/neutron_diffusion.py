@@ -311,12 +311,14 @@ def build_game_mesh(enrichment_by_layer=None, control_insertion=0.0,
         mats.append(Material(1.5, 0.4, 0.010, a2, 0.0, nf2, 0.02))
         fuel_index[iz] = len(mats) - 1
 
+    water_a1 = 0.0003685
     water_a2 = 0.010 + 0.0426 * (boron_ppm / 1000.0)
-    mats.append(Material(2.0, 0.3, 0.0, water_a2, 0.0, 0.0, 0.04))
+    mats.append(Material(2.0, 0.3, water_a1, water_a2, 0.0, 0.0, 0.04))
     water = len(mats) - 1
 
+    control_a1 = water_a1 + control_vol_frac * 0.0488
     control_a2 = water_a2 + control_vol_frac * 11.3
-    mats.append(Material(2.0, 0.3, 0.0, control_a2, 0.0, 0.0, 0.04))
+    mats.append(Material(2.0, 0.3, control_a1, control_a2, 0.0, 0.0, 0.04))
     control = len(mats) - 1
     n = 5
     nz = 5

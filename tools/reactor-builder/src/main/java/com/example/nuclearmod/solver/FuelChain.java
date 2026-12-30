@@ -6,7 +6,7 @@ import java.util.Map;
 public final class FuelChain {
 
     public static final String[] SPECIES = {
-            "U234", "U235", "U236", "U237", "U238", "U239",
+            "U232", "U233", "U234", "U235", "U236", "U237", "U238", "U239",
             "Np237", "Np238", "Np239",
             "Pu236", "Pu237", "Pu238", "Pu239", "Pu240", "Pu241", "Pu242", "Pu243", "Pu244",
             "Am241", "Am242", "Am242m", "Am243", "Am244",
@@ -47,6 +47,8 @@ public final class FuelChain {
         for (int i = 0; i < N_SPECIES; i++) {
             INDEX.put(SPECIES[i], i);
         }
+        putMass("U232", 232.04);
+        putMass("U233", 233.04);
         putMass("U234", 234.04);
         putMass("U235", 235.04);
         putMass("U236", 236.05);
@@ -78,6 +80,8 @@ public final class FuelChain {
         putMass("Cm247", 247.07);
         putMass("Cm248", 248.07);
 
+        putXS("U232", 9.340, 14.55, 1.945e-3, 0.0);
+        putXS("U233", 6.296, 49.50, 2.699e-3, 0.0);
         putXS("U234", 19.11, 0.4711, 3.782e-4, 0.0);
         putXS("U235", 8.91, 37.75, 2.433e-3, 0.0);
         putXS("U236", 8.295, 0.1993, 2.361e-3, 0.0);
@@ -88,7 +92,7 @@ public final class FuelChain {
         putXS("Np238", 12.58, 123.4, 0.0, 0.0);
         putXS("Np239", 10.20, 0.3121, 0.0, 0.0);
         putXS("Pu236", 16.59, 17.57, 0.0, 0.0);
-        putXS("Pu237", 161.7, 161.7, 0.0, 0.0);
+        putXS("Pu237", 161.7, 278.9, 0.0, 0.0);
         putXS("Pu238", 26.90, 2.119, 1.065e-3, 0.0);
         putXS("Pu239", 57.53, 99.22, 1.007e-3, 0.0);
         putXS("Pu240", 213.5, 0.5992, 3.977e-4, 0.0);
@@ -102,7 +106,7 @@ public final class FuelChain {
         putXS("Am243", 2.434, 0.4138, 2.082e-4, 46.25);
         putXS("Am244", 0.0, 155.0, 0.0, 0.0);
         putXS("Cm242", 5.439, 0.5040, 5.299e-5, 0.0);
-        putXS("Cm243", 7.690, 0.6434, 1.122e-5, 0.0);
+        putXS("Cm243", 7.690, 64.34, 1.122e-5, 0.0);
         putXS("Cm244", 1.271, 0.8781, 1.049e-3, 0.0);
         putXS("Cm245", 21.04, 125.2, 6.523e-3, 0.0);
         putXS("Cm246", 2.880, 0.5943, 1.214e-3, 0.0);
@@ -122,6 +126,9 @@ public final class FuelChain {
         putDecay("Np238", new Decay(0.005796030116358659, "Pu238", 1.0));
         putDecay("Np239", new Decay(0.00645037645448323, "Pu239", 1.0));
         putDecay("Pu238", new Decay(87.7, "U234", 1.0));
+        putDecay("Pu236", new Decay(2.858, "U232", 1.0));
+        putDecay("Pu237", new Decay(45.2 / 365.25, "Np237", 0.999958),
+                new Decay(45.2 / 365.25, "U233", 4.2e-5));
         putDecay("Pu241", new Decay(14.329, "Am241", 1.0));
         putDecay("Pu243", new Decay(5.653661875427789e-4, "Am243", 1.0));
         putDecay("Am241", new Decay(432.2, "Np237", 1.0));
@@ -138,6 +145,8 @@ public final class FuelChain {
         putDecay("Cm247", new Decay(15600000.0, "Pu243", 1.0));
         putDecay("Cm248", new Decay(348000.0, "Pu244", 1.0));
 
+        putCapture("U232", "U233");
+        putCapture("U233", "U234");
         putCapture("U234", "U235");
         putCapture("U235", "U236");
         putCapture("U236", "U237");
@@ -164,10 +173,12 @@ public final class FuelChain {
         putCapture("Cm246", "Cm247");
         putCapture("Cm247", "Cm248");
 
+        putN2N("U233", "U232");
         putN2N("U235", "U234");
         putN2N("U236", "U235");
         putN2N("U237", "U236");
         putN2N("U238", "U237");
+        putN2N("Np237", "Pu236");
         putN2N("Pu238", "Pu237");
         putN2N("Pu239", "Pu238");
         putN2N("Pu240", "Pu239");
@@ -415,7 +426,7 @@ public final class FuelChain {
 
     public static double totalPlutoniumMassGrams(State state) {
         double mass = 0.0;
-        for (String species : new String[]{"Pu238", "Pu239", "Pu240", "Pu241", "Pu242", "Pu243", "Pu244"}) {
+        for (String species : new String[]{"Pu236", "Pu237", "Pu238", "Pu239", "Pu240", "Pu241", "Pu242", "Pu243", "Pu244"}) {
             mass += speciesMassGrams(state, species);
         }
         return mass;

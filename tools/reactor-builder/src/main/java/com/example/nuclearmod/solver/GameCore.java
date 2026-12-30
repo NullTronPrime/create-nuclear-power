@@ -138,7 +138,8 @@ public final class GameCore {
         int control = materials.size();
         materials.add(new Material("Control cell",
                 waterBase.d1(), waterBase.d2(), waterBase.s12(),
-                waterBase.sa1(), waterA2 + controlVolumeFraction * 11.3,
+                waterBase.sa1() + controlVolumeFraction * LatticeLibrary.AGINCD_FAST_ABSORPTION,
+                waterA2 + controlVolumeFraction * LatticeLibrary.AGINCD_THERMAL_ABSORPTION,
                 0.0, 0.0, 0.0, 0.0, waterBase.discontinuityFactors()));
         Material[] palette = materials.toArray(new Material[0]);
 

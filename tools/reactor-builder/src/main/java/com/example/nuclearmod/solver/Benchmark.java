@@ -113,6 +113,10 @@ public final class Benchmark {
                 || !(builderPalette[2].kInfinity() < 1.0)) {
             failures++;
         }
+        if (!(builderPalette[2].sa1() > builderPalette[1].sa1())
+                || !(builderPalette[4].sa1() > builderPalette[3].sa1())) {
+            failures++;
+        }
 
         double[][][] mixed = new double[5][5][5];
         for (int k = 0; k < 5; k++) {
@@ -224,6 +228,15 @@ public final class Benchmark {
         System.out.printf(java.util.Locale.ROOT,
                 "  U-236/U=%.3f%% minor actinides=%.3f%%%n",
                 u236FractionOfUranium * 100.0, minorActinideFraction * 100.0);
+        double pu236Mass = FuelChain.speciesMassGrams(fuelState, "Pu236");
+        double pu237Mass = FuelChain.speciesMassGrams(fuelState, "Pu237");
+        double u232Mass = FuelChain.speciesMassGrams(fuelState, "U232");
+        System.out.printf(java.util.Locale.ROOT,
+                "  Pu-236=%.3e g Pu-237=%.3e g U-232=%.3e g%n",
+                pu236Mass, pu237Mass, u232Mass);
+        if (!(pu236Mass > 0.0) || !(pu237Mass > 0.0) || !(u232Mass > 0.0)) {
+            failures++;
+        }
         if (Math.abs(u235Remaining * 100.0 - 19.81) > 0.05
                 || Math.abs(puFractionOfInitial * 100.0 - 1.051) > 0.01
                 || Math.abs(puFissionShare * 100.0 - 36.007) > 0.1
