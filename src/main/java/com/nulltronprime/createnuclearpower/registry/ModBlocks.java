@@ -12,6 +12,7 @@ import com.nulltronprime.createnuclearpower.block.GasTankBlock;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlock;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
@@ -142,6 +143,22 @@ public class ModBlocks {
                             .strength(5.0f, 6.0f)
                             .sound(SoundType.METAL)
                             .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<LiquidBlock> DISTILLED_WATER = BLOCKS.register(
+            "distilled_water",
+            () -> new LiquidBlock(
+                    ModFluids.DISTILLED_WATER.get(),
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.WATER)
+                            .replaceable()
+                            .noCollission()
+                            .strength(100.0f)
+                            .pushReaction(PushReaction.DESTROY)
+                            .noLootTable()
+                            .liquid()
+                            .sound(SoundType.EMPTY)
             )
     );
 }

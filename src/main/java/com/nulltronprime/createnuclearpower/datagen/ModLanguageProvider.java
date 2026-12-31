@@ -34,13 +34,23 @@ public class ModLanguageProvider extends LanguageProvider {
 
         add("create_nuclear_power.gas_tank_tooltip.empty", "Empty");
         add("create_nuclear_power.gas_tank_tooltip.gas", "Gas");
+        add("create_nuclear_power.gas_tank_tooltip.temperature", "Gas temperature: %s K");
+        add("create_nuclear_power.gas_tank_tooltip.container_temperature",
+                "Container temperature: %s K");
         add("create_nuclear_power.reaction_chamber", "Reaction Chamber");
         add("create_nuclear_power.reaction_chamber.empty", "Empty");
         add("create_nuclear_power.reaction_chamber.pressure", "Pressure: %s / %s kPa");
+        add("create_nuclear_power.reaction_chamber.temperature", "Container temperature: %s K");
         add("create_nuclear_power.reaction_chamber.volume", "Volume: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.solid_volume", "Solid volume: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.headspace", "Gas space: %s dm\u00B3");
-        add("create_nuclear_power.reaction_chamber.gas", "Fluids: %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.compression", "Compression: \u00D7%s");
+        add("create_nuclear_power.reaction_chamber.gas", "Total fluids: %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.gas_amount", "Gas amount: %s dm\u00B3");
+        add("create_nuclear_power.reaction_chamber.gas_entry", "  %s: %s dm\u00B3 at %s K");
+        add("create_nuclear_power.reaction_chamber.gases", "Gases");
+        add("create_nuclear_power.reaction_chamber.liquids", "Liquids");
+        add("create_nuclear_power.reaction_chamber.liquid_entry", "  %s: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.solids", "Solids");
         add("create_nuclear_power.reaction_chamber.rates", "Reaction rates");
         add("create_nuclear_power.reaction_chamber.rate_none", "No active reactions");
@@ -65,8 +75,22 @@ public class ModLanguageProvider extends LanguageProvider {
                 "Gaseous reactant pressure enters as (P / 101.325 kPa)^(sum of gaseous reactant orders). Non-gaseous reactants stay at activity 1 in this calculator.");
         add("create_nuclear_power.jei.reaction_chamber.pressure_inactive_tooltip",
                 "This recipe has no gaseous reactants, so pressure does not affect its rate.");
+        add("create_nuclear_power.jei.reaction_chamber.enthalpy",
+                "\u0394H %s kJ/batch (%s)");
+        add("create_nuclear_power.jei.reaction_chamber.exothermic", "exothermic");
+        add("create_nuclear_power.jei.reaction_chamber.endothermic", "endothermic");
+        add("create_nuclear_power.jei.reaction_chamber.gibbs",
+                "\u0394G\u00B0 %s kJ/batch; T0 %s K");
+        add("create_nuclear_power.jei.reaction_chamber.gibbs_no_transition",
+                "\u0394G\u00B0 %s kJ/batch; T0 none");
+        add("create_nuclear_power.jei.reaction_chamber.gibbs_driven",
+                "\u0394G\u00B0 %s kJ/batch; externally driven");
+        add("create_nuclear_power.jei.reaction_chamber.no_thermodynamics",
+                "Thermodynamics: unavailable");
+        add("create_nuclear_power.jei.reaction_chamber.thermodynamics_tooltip",
+                "Standard-state quantities for one full recipe batch. \u0394G\u00B0 = \u0394H\u00B0 \u2212 T\u0394S\u00B0 using 298.15 K formation data; \u0394H\u00B0 and \u0394S\u00B0 are treated as constant with temperature. T0 = \u0394H\u00B0 / \u0394S\u00B0 is the standard-state zero crossing, or none when it lies below 0 K. The in-game rate also uses the chamber's actual gas partial pressures through the reaction quotient.");
         add("create_nuclear_power.jei.reaction_chamber.rate_tooltip",
-                "Rate for a stoichiometric charge at the selected temperature and gas pressure. Gaseous reactants follow (P / 101.325 kPa)^(sum of their orders); non-gases are held at activity 1. Concentration acceleration is capped at 4\u00D7; temperature and pressure scaling are not. In-game, gas-reactant compression is nominal chamber volume / actual gas headspace. This is a what-if calculator; the chamber runs at 298.15 K using its actual contents.");
+                "Rate for a stoichiometric charge at the selected temperature and gas pressure. Gaseous reactants follow (P / 101.325 kPa)^(sum of their orders); non-gases are held at activity 1. Concentration acceleration is capped at 4\u00D7; temperature and pressure scaling are not. The what-if rate also includes the standard-state Gibbs factor; the chamber adds the actual reaction quotient. In-game, gas-reactant compression is nominal chamber volume / actual gas headspace, the chamber uses its own container temperature, and gas pressure follows the ideal gas law with each gas carrying its own temperature.");
         add("create_nuclear_power.reaction_chamber.recipe.nitrogen_dioxide", "Nitrogen Dioxide");
         add("create_nuclear_power.reaction_chamber.recipe.sulfur_trioxide", "Sulfur Trioxide");
         add("create_nuclear_power.reaction_chamber.recipe.uranium_hexafluoride", "Uranium Hexafluoride");
@@ -104,6 +128,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("fluid.create_nuclear_power.sulfur_trioxide_gas", "Sulfur Trioxide Gas");
         add("fluid.create_nuclear_power.sulfuric_acid", "Sulfuric Acid");
         add("fluid.create_nuclear_power.nitric_acid", "Nitric Acid");
+        add("fluid.create_nuclear_power.distilled_water", "Distilled Water");
 
         add("fluid.create_nuclear_power.gas", "Gas");
 
@@ -121,6 +146,7 @@ public class ModLanguageProvider extends LanguageProvider {
         addItem(ModItems.SULFUR_TRIOXIDE_GAS_BUCKET, "Sulfur Trioxide Gas Bucket");
         addItem(ModItems.SULFURIC_ACID_BUCKET, "Sulfuric Acid Bucket");
         addItem(ModItems.NITRIC_ACID_BUCKET, "Nitric Acid Bucket");
+        addItem(ModItems.DISTILLED_WATER_BUCKET, "Distilled Water Bucket");
 
         addItem(ModItems.ZIRCONIUM_SILICATE_DUST, "Zirconium Silicate Dust");
         addItem(ModItems.CADMIUM_DUST, "Cadmium Dust");

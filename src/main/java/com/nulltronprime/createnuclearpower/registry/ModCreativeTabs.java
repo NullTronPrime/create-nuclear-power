@@ -48,6 +48,7 @@ public class ModCreativeTabs {
                                 output.accept(ModItems.SULFUR_TRIOXIDE_GAS_BUCKET.get());
                                 output.accept(ModItems.SULFURIC_ACID_BUCKET.get());
                                 output.accept(ModItems.NITRIC_ACID_BUCKET.get());
+                                output.accept(ModItems.DISTILLED_WATER_BUCKET.get());
                                 output.accept(ModItems.ZIRCONIUM_SILICATE_DUST.get());
                                 output.accept(ModItems.CADMIUM_DUST.get());
                                 output.accept(ModItems.CALCIUM_FLUORIDE_DUST.get());

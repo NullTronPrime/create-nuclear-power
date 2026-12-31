@@ -1,6 +1,8 @@
 package com.nulltronprime.createnuclearpower.block;
 
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
+import com.nulltronprime.createnuclearpower.gas.GasThermal;
+import com.nulltronprime.createnuclearpower.gas.ContainerHeatSource;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
@@ -41,6 +43,7 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
     private boolean updateConnectivity = true;
     private boolean contentsChanged;
     private int height = 1;
+    private double containerTemperatureK = GasThermal.AMBIENT_TEMPERATURE_K;
 
     public CentrifugeCylinderBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntityTypes.CENTRIFUGE_CYLINDER.get(), pos, state);
@@ -67,10 +70,6 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
                 .getOptionalValue(CentrifugeCylinderBlock.TOP).orElse(true);
     }
 
-    public static int getCapacityPerBlock(FluidStack stack) {
-        return (int) (MAX_PRESSURE * 1000 / GasPressure.getPressureFactor(stack));
-    }
-
     public FluidStack getGas() {
         CentrifugeCylinderBlockEntity bottom = getControllerBE();
         return bottom == null ? FluidStack.EMPTY : bottom.gas.getFluid();
@@ -81,7 +80,81 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
         if (bottom == null || bottom.gas.isEmpty())
             return 0;
         FluidStack held = bottom.gas.getFluid();
-        return held.getAmount() / 1000f * GasPressure.getPressureFactor(held) / bottom.height;
+        return (float) GasThermal.pressureKpa(held.getAmount(), GasThermal.getTemperatureK(held),
+                bottom.height * 1000.0);
+    }
+
+    public double getContainerTemperatureK() {
+        CentrifugeCylinderBlockEntity bottom = getControllerBE();
+        return bottom == null ? containerTemperatureK : bottom.containerTemperatureK;
+    }
+
+    public void setContainerTemperatureK(double temperatureK) {
+        CentrifugeCylinderBlockEntity bottom = getControllerBE();
+        if (bottom == null)
+            return;
+        bottom.setContainerTemperatureLocal(GasThermal.clampTemperature(temperatureK));
+    }
+
+    private void setContainerTemperatureLocal(double temperatureK) {
+        if (Math.abs(temperatureK - containerTemperatureK) <= 1.0e-9)
+            return;
+        containerTemperatureK = temperatureK;
+        contentsChanged = true;
+        setChanged();
+    }
+
+    public double getContainerHeatCapacityJPerK() {
+        CentrifugeCylinderBlockEntity bottom = getControllerBE();
+        return Math.max(1, bottom == null ? height : bottom.height)
+                * GasThermal.CONTAINER_HEAT_CAPACITY_J_PER_K_PER_DM3;
+    }
+
+    public boolean updateContainerTemperatureFromEnvironment() {
+        CentrifugeCylinderBlockEntity bottom = getControllerBE();
+        if (bottom == null || level == null)
+            return false;
+        double capacity = bottom.getContainerHeatCapacityJPerK();
+        ContainerHeatSource.HeatSource source = ContainerHeatSource.find(level, bottom.worldPosition,
+                1, bottom.height);
+        double nextTemperature;
+        if (source.isActive()) {
+            nextTemperature = GasThermal.relax(bottom.containerTemperatureK, source.temperatureK(),
+                    capacity, source.conductanceWPerK(), GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
+        } else {
+            nextTemperature = GasThermal.relax(bottom.containerTemperatureK,
+                    GasThermal.AMBIENT_TEMPERATURE_K, capacity,
+                    bottom.height * GasThermal.AMBIENT_HEAT_TRANSFER_W_PER_K_PER_DM3,
+                    GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
+        }
+        nextTemperature = GasThermal.clampTemperature(nextTemperature);
+        if (Math.abs(nextTemperature - bottom.containerTemperatureK) <= 1.0e-9)
+            return false;
+        bottom.containerTemperatureK = nextTemperature;
+        bottom.contentsChanged = true;
+        bottom.setChanged();
+        return true;
+    }
+
+    public boolean equalizeGasTemperatures() {
+        CentrifugeCylinderBlockEntity bottom = getControllerBE();
+        if (bottom == null || bottom.gas.isEmpty())
+            return false;
+        FluidStack gas = bottom.gas.getFluid().copy();
+        GasThermal.Equalization result = GasThermal.equalize(new FluidStack[]{gas},
+                bottom.containerTemperatureK, bottom.getContainerHeatCapacityJPerK(),
+                GasThermal.GAS_CONTAINER_HEAT_TRANSFER_W_PER_K,
+                GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
+        boolean containerChanged = Math.abs(result.containerTemperatureK()
+                - bottom.containerTemperatureK) > 1.0e-9;
+        if (!result.gasChanged() && !containerChanged)
+            return false;
+        bottom.containerTemperatureK = result.containerTemperatureK();
+        if (result.gasChanged())
+            bottom.gas.setFluid(gas);
+        bottom.contentsChanged = true;
+        bottom.setChanged();
+        return true;
     }
 
     @Override
@@ -103,6 +176,10 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
             if (isController())
                 ConnectivityHandler.formMulti(this);
         }
+        if (isController() && level.getGameTime() % 20L == 0L)
+            updateContainerTemperatureFromEnvironment();
+        if (isController() && level.getGameTime() % 20L == 0L)
+            equalizeGasTemperatures();
         if (contentsChanged && level.getGameTime() % SYNC_INTERVAL == 0) {
             contentsChanged = false;
             sendData();
@@ -122,8 +199,15 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
             tooltip.add(held.getHoverName().copy().withStyle(ChatFormatting.AQUA));
             tooltip.add(Component.literal(String.format(Locale.ROOT, "%.1f dm\u00B3  ", held.getAmount() / 1000f))
                     .withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(String.format(Locale.ROOT, "%.1f / %.0f kPa", pressure, MAX_PRESSURE))
+                    .append(Component.literal(GasPressure.formatPressureKpa(pressure) + " / "
+                                    + GasPressure.formatPressureKpa(MAX_PRESSURE) + " kPa")
                             .withStyle(pressure > MAX_PRESSURE * .75f ? ChatFormatting.GOLD : ChatFormatting.GRAY)));
+            tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.temperature",
+                            String.format(Locale.ROOT, "%.1f", GasThermal.getTemperatureK(held)))
+                    .withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.container_temperature",
+                            String.format(Locale.ROOT, "%.1f", getContainerTemperatureK()))
+                    .withStyle(ChatFormatting.GRAY));
         }
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         return true;
@@ -249,7 +333,7 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
 
     @Override
     public int getTankSize(int tank) {
-        return getCapacityPerBlock(gas.getFluid());
+        return Integer.MAX_VALUE;
     }
 
     @Override
@@ -280,6 +364,9 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
         lastKnownPos = compound.contains("LastKnownPos") ? NBTHelper.readBlockPos(compound, "LastKnownPos") : null;
         controller = compound.contains("Controller") ? NBTHelper.readBlockPos(compound, "Controller") : null;
         height = Math.max(1, compound.getInt("Height"));
+        containerTemperatureK = compound.contains("ContainerTemperature")
+                ? GasThermal.clampTemperature(compound.getDouble("ContainerTemperature"))
+                : GasThermal.AMBIENT_TEMPERATURE_K;
         gas.load(FluidStack.parseOptional(registries, compound.getCompound("Gas")), isController() ? height : 1);
         if (clientPacket && previousHeight != height)
             invalidateRenderBoundingBox();
@@ -295,6 +382,7 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
         if (!isController())
             compound.put("Controller", NbtUtils.writeBlockPos(controller));
         compound.putInt("Height", height);
+        compound.putDouble("ContainerTemperature", containerTemperatureK);
         compound.put("Gas", gas.getFluid().saveOptional(registries));
     }
 
@@ -303,30 +391,49 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity implements
         private int blocks = 1;
 
         GasStore() {
-            super(getCapacityPerBlock(FluidStack.EMPTY),
-                    stack -> stack.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES));
+            super(Integer.MAX_VALUE, ModFluidTags::isGas);
         }
 
         void resize(int blocks) {
             this.blocks = blocks;
-            capacity = getCapacityPerBlock(fluid) * blocks;
-            if (fluid.getAmount() > capacity) {
-                fluid.setAmount(capacity);
-                onContentsChanged();
-            }
+            capacity = Integer.MAX_VALUE;
         }
 
         void load(FluidStack stack, int blocks) {
             fluid = stack;
             this.blocks = blocks;
-            capacity = getCapacityPerBlock(stack) * blocks;
+            capacity = Integer.MAX_VALUE;
+            if (!fluid.isEmpty())
+                GasThermal.setTemperatureK(fluid, GasThermal.getTemperatureK(fluid));
         }
 
         @Override
         public int fill(FluidStack resource, FluidAction action) {
-            if (fluid.isEmpty())
-                capacity = getCapacityPerBlock(resource) * blocks;
-            return super.fill(resource, action);
+            if (resource.isEmpty() || !isFluidValid(resource) || blocks <= 0)
+                return 0;
+            if (!fluid.isEmpty() && !GasThermal.sameGas(fluid, resource))
+                return 0;
+            double currentEffective = GasThermal.effectiveAmountMb(fluid);
+            double availableEffective = MAX_PRESSURE * blocks * 1000.0 - currentEffective;
+            if (availableEffective <= 0.0)
+                return 0;
+            double incomingTemperature = GasThermal.getTemperatureK(resource);
+            long room = (long) Math.floor(availableEffective * GasThermal.AMBIENT_TEMPERATURE_K
+                    / incomingTemperature + 1.0e-9);
+            int accepted = (int) Math.min(resource.getAmount(), Math.max(0L, room));
+            if (accepted <= 0)
+                return 0;
+            if (action.execute()) {
+                if (fluid.isEmpty()) {
+                    FluidStack stored = resource.copyWithAmount(accepted);
+                    GasThermal.setTemperatureK(stored, incomingTemperature);
+                    fluid = stored;
+                } else {
+                    GasThermal.mergeGas(fluid, resource, accepted);
+                }
+                onContentsChanged();
+            }
+            return accepted;
         }
 
         @Override

@@ -21,23 +21,23 @@ public class ReactionChamberRecipeProvider implements DataProvider {
     @Override
     public CompletableFuture<?> run(CachedOutput cache) {
         return CompletableFuture.allOf(
-                save(cache, "uranium_hexafluoride", withActivationEnergy(uraniumHexafluoride(), 40.0)),
-                save(cache, "nitrogen_dioxide", withActivationEnergy(nitrogenDioxide(), -4.0)),
-                save(cache, "sulfur_trioxide", withActivationEnergy(sulfurTrioxide(), 90.0)),
-                save(cache, "sulfuric_acid", withActivationEnergy(sulfuricAcid(), 25.0)),
-                save(cache, "nitric_acid", withActivationEnergy(nitricAcid(), 30.0)),
-                save(cache, "nitrogen_monoxide", withActivationEnergy(nitrogenMonoxide(), 80.0)),
-                save(cache, "fluorine_electrolysis", withActivationEnergy(fluorineElectrolysis(), 120.0)),
-                save(cache, "hydrogen_fluoride_from_fluorite", withActivationEnergy(hydrogenFluorideFromFluorite(), 60.0)),
-                save(cache, "uranium_dioxide", withActivationEnergy(uraniumDioxide(), 70.0)),
-                save(cache, "uranium_tetrafluoride", withActivationEnergy(uraniumTetrafluoride(), 60.0)),
-                save(cache, "uranyl_nitrate", withActivationEnergy(uranylNitrate(), 40.0)),
-                save(cache, "uranium_trioxide", withActivationEnergy(uraniumTrioxide(), 120.0)),
-                save(cache, "water_from_hydrogen", withActivationEnergy(waterFromHydrogen(), 60.0)),
-                save(cache, "sulfur_trioxide_from_nitrogen_dioxide", withActivationEnergy(sulfurTrioxideFromNitrogenDioxide(), 50.0)),
-                save(cache, "ammonia_synthesis", withActivationEnergy(ammoniaSynthesis(), 90.0)),
-                save(cache, "nitrogen_monoxide_from_elements", withActivationEnergy(nitrogenMonoxideFromElements(), 150.0)),
-                save(cache, "sulfur_dioxide_from_sulfur_trioxide", withActivationEnergy(sulfurDioxideFromSulfurTrioxide(), 70.0))
+                save(cache, "uranium_hexafluoride", withThermodynamics(uraniumHexafluoride(), 40.0, -114.05, 11.67)),
+                save(cache, "nitrogen_dioxide", withThermodynamics(nitrogenDioxide(), -4.0, -57.07, -73.275)),
+                save(cache, "sulfur_trioxide", withThermodynamics(sulfurTrioxide(), 90.0, -98.88, -94.025)),
+                save(cache, "sulfuric_acid", withThermodynamics(sulfuricAcid(), 25.0, -66.225, -84.91)),
+                save(cache, "nitric_acid", withThermodynamics(nitricAcid(), 30.0, -35.83, -134.085)),
+                save(cache, "nitrogen_monoxide", withThermodynamics(nitrogenMonoxide(), 80.0, -585.19, -267.045)),
+                save(cache, "fluorine_electrolysis", withExternalWork(withThermodynamics(fluorineElectrolysis(), 120.0, 273.30, -7.04))),
+                save(cache, "hydrogen_fluoride_from_fluorite", withThermodynamics(hydrogenFluorideFromFluorite(), 60.0, 31.05, 114.245)),
+                save(cache, "uranium_dioxide", withThermodynamics(uraniumDioxide(), 70.0, -73.47, -39.905)),
+                save(cache, "uranium_tetrafluoride", withThermodynamics(uraniumTetrafluoride(), 60.0, -156.775, -240.29)),
+                save(cache, "uranyl_nitrate", withThermodynamics(uranylNitrate(), 40.0, -40.915, -48.68)),
+                save(cache, "uranium_trioxide", withThermodynamics(uraniumTrioxide(), 120.0, 210.56, 438.805)),
+                save(cache, "water_from_hydrogen", withThermodynamics(waterFromHydrogen(), 60.0, -285.83, -163.305)),
+                save(cache, "sulfur_trioxide_from_nitrogen_dioxide", withThermodynamics(sulfurTrioxideFromNitrogenDioxide(), 50.0, -20.905, -10.375)),
+                save(cache, "ammonia_synthesis", withThermodynamics(ammoniaSynthesis(), 90.0, -45.90, -99.055)),
+                save(cache, "nitrogen_monoxide_from_elements", withThermodynamics(nitrogenMonoxideFromElements(), 150.0, 90.25, 12.38)),
+                save(cache, "sulfur_dioxide_from_sulfur_trioxide", withThermodynamics(sulfurDioxideFromSulfurTrioxide(), 70.0, -93.475, -34.64))
         );
     }
 
@@ -46,12 +46,12 @@ public class ReactionChamberRecipeProvider implements DataProvider {
         json.add("items", itemInputs(itemInput("create_nuclear_power:uranium_tetrafluoride_powder", 1, 1)));
 
         JsonArray gasInputs = new JsonArray();
-        addFluid(gasInputs, "create_nuclear_power:fluorine_gas", 1000, 1);
+        addFluid(gasInputs, "create_nuclear_power:fluorine_gas", 500, 1);
         json.add("gases", gasInputs);
 
         JsonObject results = new JsonObject();
         JsonArray gasOutputs = new JsonArray();
-        addFluid(gasOutputs, "create_nuclear_power:uranium_hexafluoride_gas", 1000);
+        addFluid(gasOutputs, "create_nuclear_power:uranium_hexafluoride_gas", 500);
         results.add("gases", gasOutputs);
         json.add("results", results);
         json.addProperty("time", reactionTime(20));
@@ -373,8 +373,16 @@ public class ReactionChamberRecipeProvider implements DataProvider {
         array.add(gas);
     }
 
-    private static JsonObject withActivationEnergy(JsonObject json, double activationEnergyKj) {
+    private static JsonObject withThermodynamics(JsonObject json, double activationEnergyKj,
+                                                 double reactionEnthalpyKj, double reactionEntropyJPerK) {
         json.addProperty("activationEnergyKj", activationEnergyKj);
+        json.addProperty("reactionEnthalpyKj", reactionEnthalpyKj);
+        json.addProperty("reactionEntropyJPerK", reactionEntropyJPerK);
+        return json;
+    }
+
+    private static JsonObject withExternalWork(JsonObject json) {
+        json.addProperty("externalWork", true);
         return json;
     }
 

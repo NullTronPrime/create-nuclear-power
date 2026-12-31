@@ -12,6 +12,8 @@
       "order": 1.0
     }
   ],
+  "reactionEnthalpyKj": -93.475,
+  "reactionEntropyJPerK": -34.64,
   "results": {
     "fluids": [
       {

@@ -2,7 +2,7 @@
   "activationEnergyKj": 40.0,
   "gases": [
     {
-      "amount": 1000,
+      "amount": 500,
       "fluid": "create_nuclear_power:fluorine_gas",
       "order": 1.0
     }
@@ -14,10 +14,12 @@
       "order": 1.0
     }
   ],
+  "reactionEnthalpyKj": -114.05,
+  "reactionEntropyJPerK": 11.67,
   "results": {
     "gases": [
       {
-        "amount": 1000,
+        "amount": 500,
         "fluid": "create_nuclear_power:uranium_hexafluoride_gas"
       }
     ]

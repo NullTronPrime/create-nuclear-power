@@ -102,7 +102,7 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
                 stack -> CreativeGasTankBlockEntity.this.onFluidStackChanged(stack)) {
             @Override
             public int fill(FluidStack resource, FluidAction action) {
-                if (resource.isEmpty() || !resource.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES))
+                if (!ModFluidTags.isGas(resource))
                     return 0;
                 if (action.execute())
                     setFluid(resource.copy());
@@ -165,7 +165,7 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
         if (fluidStack.isEmpty())
             return super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 
-        boolean isGas = fluidStack.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
+        boolean isGas = ModFluidTags.isGas(fluidStack);
         if (!isGas)
             return super.addToGoggleTooltip(tooltip, isPlayerSneaking);
 
@@ -176,6 +176,12 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
                 .withStyle(ChatFormatting.GRAY)
                 .append(Component.literal("\u221E / \u221E kPa")
                         .withStyle(ChatFormatting.GOLD)));
+        tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.temperature",
+                        String.format("%.1f", controllerBE.getGasHandler().getGasTemperatureK()))
+                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.container_temperature",
+                        String.format("%.1f", controllerBE.getContainerTemperatureK()))
+                .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.gas")
                 .withStyle(ChatFormatting.AQUA));
 

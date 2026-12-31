@@ -1,6 +1,7 @@
 package com.nulltronprime.createnuclearpower.compat.jei;
 
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipe;
+import com.nulltronprime.createnuclearpower.registry.ModFluids;
 import com.nulltronprime.createnuclearpower.registry.ModItems;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
@@ -16,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import java.util.ArrayList;
@@ -31,7 +33,7 @@ public class ReactionChamberRecipeCategory extends AbstractRecipeCategory<Reacti
     static final int INPUT_X = 8;
     static final int OUTPUT_X = 124;
     static final int TEXT_COLOR = 0x404040;
-    static final int CONTROLS_HEIGHT = 74;
+    static final int CONTROLS_HEIGHT = 96;
     private static final int BOTTOM_MARGIN = 6;
 
     private final IDrawable arrow;
@@ -66,10 +68,13 @@ public class ReactionChamberRecipeCategory extends AbstractRecipeCategory<Reacti
         for (int i = 0; i < fluidInputs.size(); i++) {
             int index = itemInputs.size() + i;
             FluidStack fluid = fluidInputs.get(i).fluid();
-            builder.addSlot(RecipeIngredientRole.INPUT, inputX(index), slotY(index))
-                    .setStandardSlotBackground()
-                    .addIngredient(NeoForgeTypes.FLUID_STACK, fluid)
-                    .setFluidRenderer(fluid.getAmount(), false, 16, 16);
+            var slot = builder.addSlot(RecipeIngredientRole.INPUT, inputX(index), slotY(index))
+                    .setStandardSlotBackground();
+            slot.addIngredient(NeoForgeTypes.FLUID_STACK, fluid);
+            if (fluid.getFluid() == Fluids.WATER)
+                slot.addIngredient(NeoForgeTypes.FLUID_STACK,
+                        new FluidStack(ModFluids.DISTILLED_WATER.get(), fluid.getAmount()));
+            slot.setFluidRenderer(fluid.getAmount(), false, 16, 16);
         }
 
         for (int i = 0; i < itemOutputs.size(); i++) {

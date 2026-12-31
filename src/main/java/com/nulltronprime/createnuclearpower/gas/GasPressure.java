@@ -6,7 +6,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-import java.util.HashMap;
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
 import java.util.Map;
 
 public final class GasPressure {
@@ -36,28 +38,13 @@ public final class GasPressure {
             Map.entry(id("uranium_hexafluoride_gas"), "UF6")
     );
 
-    private static final Map<ResourceLocation, Float> PRESSURE_FACTORS;
-
-    static {
-        double reference = molarMass("N2");
-        Map<ResourceLocation, Float> factors = new HashMap<>();
-        FORMULAS.forEach((id, formula) -> factors.put(id, (float) (molarMass(formula) / reference)));
-        PRESSURE_FACTORS = Map.copyOf(factors);
-    }
+    private static final double GAS_CONSTANT = 8.314462618;
 
     private GasPressure() {
     }
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(CreateNuclearPower.MOD_ID, path);
-    }
-
-    public static float getPressureFactor(FluidStack stack) {
-        return stack.isEmpty() ? 1f : getPressureFactor(stack.getFluid());
-    }
-
-    public static float getPressureFactor(Fluid fluid) {
-        return PRESSURE_FACTORS.getOrDefault(BuiltInRegistries.FLUID.getKey(fluid), 1f);
     }
 
     public static double getMolarMass(FluidStack stack) {
@@ -67,6 +54,33 @@ public final class GasPressure {
     public static double getMolarMass(Fluid fluid) {
         String formula = FORMULAS.get(BuiltInRegistries.FLUID.getKey(fluid));
         return formula == null ? molarMass("N2") : molarMass(formula);
+    }
+
+    public static double getMolarHeatCapacity(FluidStack stack) {
+        return stack.isEmpty() ? 0 : getMolarHeatCapacity(stack.getFluid());
+    }
+
+    public static double getMolarHeatCapacity(Fluid fluid) {
+        String formula = FORMULAS.get(BuiltInRegistries.FLUID.getKey(fluid));
+        if (formula == null)
+            return 2.5 * GAS_CONSTANT;
+        int atoms = atomCount(formula);
+        if (atoms <= 1)
+            return 1.5 * GAS_CONSTANT;
+        if (atoms == 2)
+            return 2.5 * GAS_CONSTANT;
+        return 3.0 * GAS_CONSTANT;
+    }
+
+    public static String formatPressureKpa(double pressureKpa) {
+        if (!Double.isFinite(pressureKpa))
+            return Double.toString(pressureKpa);
+        if (pressureKpa == 0.0)
+            return "0";
+        BigDecimal rounded = BigDecimal.valueOf(pressureKpa)
+                .round(new MathContext(4, RoundingMode.HALF_UP))
+                .stripTrailingZeros();
+        return rounded.toString().replace("E+", "e").replace("E-", "e-");
     }
 
     public static double molarMass(String formula) {
@@ -94,6 +108,27 @@ public final class GasPressure {
                 count = 1;
 
             total += atomicMass * count;
+        }
+        return total;
+    }
+
+    private static int atomCount(String formula) {
+        int total = 0;
+        int index = 0;
+        while (index < formula.length()) {
+            char first = formula.charAt(index);
+            if (!Character.isUpperCase(first))
+                throw new IllegalArgumentException("Invalid formula: " + formula);
+
+            index++;
+            while (index < formula.length() && Character.isLowerCase(formula.charAt(index)))
+                index++;
+            int count = 0;
+            while (index < formula.length() && Character.isDigit(formula.charAt(index))) {
+                count = count * 10 + Character.digit(formula.charAt(index), 10);
+                index++;
+            }
+            total += count == 0 ? 1 : count;
         }
         return total;
     }

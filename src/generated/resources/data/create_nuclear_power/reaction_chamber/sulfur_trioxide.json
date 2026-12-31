@@ -12,6 +12,8 @@
       "order": 1.0
     }
   ],
+  "reactionEnthalpyKj": -98.88,
+  "reactionEntropyJPerK": -94.025,
   "results": {
     "gases": [
       {

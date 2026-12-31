@@ -4,6 +4,7 @@ import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.item.ExampleSwordItem;
 import com.nulltronprime.createnuclearpower.item.GasBucketItem;
 import com.nulltronprime.createnuclearpower.item.GasTankBlockItem;
+import com.nulltronprime.createnuclearpower.item.PlaceableFluidBucketItem;
 import com.nulltronprime.createnuclearpower.item.ReactionChamberBlockItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -127,6 +128,11 @@ public class ModItems {
     public static final DeferredItem<GasBucketItem> NITRIC_ACID_BUCKET =
             ITEMS.register("nitric_acid_bucket",
                     () -> new GasBucketItem(ModFluids.NITRIC_ACID.get(), new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
+
+    public static final DeferredItem<PlaceableFluidBucketItem> DISTILLED_WATER_BUCKET =
+            ITEMS.register("distilled_water_bucket",
+                    () -> new PlaceableFluidBucketItem(ModFluids.DISTILLED_WATER.get(),
+                            new Item.Properties().stacksTo(1).craftRemainder(Items.BUCKET)));
 
     public static final DeferredItem<Item> ZIRCONIUM_SILICATE_DUST = ITEMS.registerSimpleItem(
             "zirconium_silicate_dust",

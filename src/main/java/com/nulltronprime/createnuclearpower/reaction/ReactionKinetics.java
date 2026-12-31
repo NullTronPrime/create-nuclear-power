@@ -7,7 +7,6 @@ public final class ReactionKinetics {
 
     public static final double REFERENCE_TEMPERATURE_K = 298.15;
     public static final double REFERENCE_PRESSURE_KPA = 101.325;
-    public static final double CHAMBER_TEMPERATURE_K = REFERENCE_TEMPERATURE_K;
     public static final double MAX_CONCENTRATION_FACTOR = 4.0;
     public static final double DEFAULT_ACTIVATION_ENERGY_KJ = 50.0;
 
@@ -74,7 +73,7 @@ public final class ReactionKinetics {
     }
 
     public static boolean isGas(FluidStack stack) {
-        return !stack.isEmpty() && stack.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
+        return ModFluidTags.isGas(stack);
     }
 
     public static double rate(ReactionChamberRecipe recipe, double concentrationFactor, double temperatureK) {
@@ -90,6 +89,7 @@ public final class ReactionKinetics {
     public static double hypotheticalRate(ReactionChamberRecipe recipe, double temperatureK, double pressureKpa) {
         double pressureFactor = pressureFactor(recipe,
                 Math.max(0.0, pressureKpa) / REFERENCE_PRESSURE_KPA);
-        return rate(recipe, 1.0, temperatureK, pressureFactor);
+        return rate(recipe, 1.0, temperatureK, pressureFactor)
+                * ReactionThermodynamics.standardForwardFactor(recipe, temperatureK);
     }
 }

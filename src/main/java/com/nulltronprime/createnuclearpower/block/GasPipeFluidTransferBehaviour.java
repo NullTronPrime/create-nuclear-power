@@ -25,6 +25,6 @@ public class GasPipeFluidTransferBehaviour extends FluidTransportBehaviour {
 
     @Override
     public boolean canPullFluidFrom(FluidStack fluid, BlockState state, Direction direction) {
-        return fluid.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
+        return ModFluidTags.isGas(fluid);
     }
 }

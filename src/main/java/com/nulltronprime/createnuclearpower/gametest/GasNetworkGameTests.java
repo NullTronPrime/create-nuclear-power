@@ -7,7 +7,9 @@ import com.nulltronprime.createnuclearpower.block.GasPumpBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
 import com.nulltronprime.createnuclearpower.gas.GasNetwork;
+import com.nulltronprime.createnuclearpower.gas.GasThermal;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
+import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
 import com.nulltronprime.createnuclearpower.registry.ModFluids;
 import com.simibubi.create.content.fluids.pump.PumpBlock;
 import net.minecraft.core.BlockPos;
@@ -21,6 +23,8 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+import java.util.List;
 
 @GameTestHolder(CreateNuclearPower.MOD_ID)
 @PrefixGameTestTemplate(false)
@@ -154,6 +158,97 @@ public class GasNetworkGameTests {
         helper.succeed();
     }
 
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void gasPipeEqualizesHotAndColdGasByPressure(GameTestHelper helper) {
+        helper.setBlock(1, 1, 1, ModBlocks.GAS_TANK.get());
+        placeWestEastPipe(helper, 2, 1, 1);
+        helper.setBlock(3, 1, 1, ModBlocks.GAS_TANK.get());
+        GasTankBlockEntity hot = helper.getBlockEntity(new BlockPos(1, 1, 1));
+        GasTankBlockEntity cold = helper.getBlockEntity(new BlockPos(3, 1, 1));
+        fillGasAt(hot, ModFluids.NITROGEN_GAS.get(), 1000, 596.3);
+        fillGasAt(cold, ModFluids.NITROGEN_GAS.get(), 1000, 298.15);
+        assertNear(2.0f, hot.getGasHandler().getPressure(), 1.0e-4f, "hot tank initial pressure");
+        assertNear(1.0f, cold.getGasHandler().getPressure(), 1.0e-4f, "cold tank initial pressure");
+        assertNear(596.3f, hot.getGasHandler().getGasTemperatureK(), 1.0e-3f,
+                "hot tank gas temperature");
+        if (!GasThermal.hasTemperature(hot.getTankInventory().getFluid()))
+            throw new AssertionError("Gas tank fluid stack lost its temperature NBT");
+
+        GasNetwork.tickPipe(helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 1)));
+        assertEquals(750, hot.getGasHandler().getGasAmountMb(), "hot tank amount after equalization");
+        assertEquals(1250, cold.getGasHandler().getGasAmountMb(), "cold tank amount after equalization");
+        assertNear(1.5f, hot.getGasHandler().getPressure(), 2.0e-3f, "hot tank final pressure");
+        assertNear(1.5f, cold.getGasHandler().getPressure(), 2.0e-3f, "cold tank final pressure");
+        assertNear(596.3, GasThermal.getTemperatureK(hot.getTankInventory().getFluid()), 1.0e-3,
+                "source gas should keep its temperature");
+        double expectedColdTemperature = (1000.0 * 298.15 + 250.0 * 596.3) / 1250.0;
+        assertNear(expectedColdTemperature,
+                GasThermal.getTemperatureK(cold.getTankInventory().getFluid()), 1.0e-3,
+                "destination gas should mix temperature by amount");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void centrifugeGasCapacityUsesPressureAndTemperature(GameTestHelper helper) {
+        helper.setBlock(1, 1, 1, ModBlocks.CENTRIFUGE_CYLINDER.get());
+        CentrifugeCylinderBlockEntity cylinder = helper.getBlockEntity(new BlockPos(1, 1, 1));
+        int accepted = cylinder.getGasHandler().fill(
+                GasThermal.withTemperature(new FluidStack(ModFluids.NITROGEN_GAS.get(), 6000), 596.3),
+                IFluidHandler.FluidAction.EXECUTE);
+        assertEquals(3000, accepted, "centrifuge gas accepted at 596.3 K and 6 kPa");
+        assertEquals(3000, cylinder.getGas().getAmount(), "centrifuge gas amount");
+        assertNear(6.0, cylinder.getPressure(), 1.0e-3, "centrifuge pressure after fill");
+        assertEquals(0, cylinder.getGasHandler().fill(
+                new FluidStack(ModFluids.NITROGEN_GAS.get(), 1000), IFluidHandler.FluidAction.EXECUTE),
+                "centrifuge fill above its pressure cap");
+        assertNear(596.3, GasThermal.getTemperatureK(cylinder.getGas()), 1.0e-3,
+                "centrifuge gas temperature");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void allModGasesAreClassifiedAsGases(GameTestHelper helper) {
+        List<Fluid> gases = List.of(
+                ModFluids.FLUORINE_GAS.get(),
+                ModFluids.HYDROGEN_GAS.get(),
+                ModFluids.NITROGEN_GAS.get(),
+                ModFluids.NITROGEN_DIOXIDE_GAS.get(),
+                ModFluids.URANIUM_HEXAFLUORIDE_GAS.get(),
+                ModFluids.HELIUM_GAS.get(),
+                ModFluids.AMMONIA_GAS.get(),
+                ModFluids.NITROGEN_MONOXIDE_GAS.get(),
+                ModFluids.OXYGEN_GAS.get(),
+                ModFluids.HYDROGEN_FLUORIDE_GAS.get(),
+                ModFluids.SULFUR_DIOXIDE_GAS.get(),
+                ModFluids.SULFUR_TRIOXIDE_GAS.get());
+        for (Fluid gas : gases) {
+            FluidStack stack = new FluidStack(gas, 1000);
+            if (!gas.builtInRegistryHolder().is(ModFluidTags.GASES))
+                throw new AssertionError("Gas is missing from the gases tag: " + gas);
+            if (!ModFluidTags.isGas(stack))
+                throw new AssertionError("Gas was not classified as a gas: " + gas);
+        }
+        Fluid distilledWater = ModFluids.DISTILLED_WATER.get();
+        if (ModFluidTags.isGas(new FluidStack(distilledWater, 1000)))
+            throw new AssertionError("Distilled water was classified as a gas");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void reactionChamberDistinguishesGasesFromLiquids(GameTestHelper helper) {
+        helper.setBlock(1, 1, 1, ModBlocks.REACTION_CHAMBER.get());
+        ReactionChamberBlockEntity chamber = helper.getBlockEntity(new BlockPos(1, 1, 1));
+        chamber.getGasHandler().fill(new FluidStack(ModFluids.OXYGEN_GAS.get(), 1000),
+                IFluidHandler.FluidAction.EXECUTE);
+        chamber.getGasHandler().fill(new FluidStack(ModFluids.DISTILLED_WATER.get(), 1000),
+                IFluidHandler.FluidAction.EXECUTE);
+        assertEquals(1000, chamber.getTotalGasMb(), "chamber gas total");
+        assertEquals(1000, chamber.getTotalLiquidMb(), "chamber liquid total");
+        assertEquals(49000, chamber.getGasHeadspaceMb(), "chamber gas headspace");
+        assertNear(1000.0 / 49000.0, chamber.getPressure(), 1.0e-9, "chamber mixed-phase pressure");
+        helper.succeed();
+    }
+
     private static void placeWestEastPipe(GameTestHelper helper, int x, int y, int z) {
         BlockState pipe = ModBlocks.GAS_PIPE.get().defaultBlockState()
                 .setValue(PipeBlock.WEST, true)
@@ -176,12 +271,26 @@ public class GasNetworkGameTests {
             throw new AssertionError("Could not add " + amount + " mB of gas; " + remaining + " mB left");
     }
 
+    private static void fillGasAt(GasTankBlockEntity tank, Fluid fluid, int amount, double temperatureK) {
+        int remaining = amount;
+        for (int attempt = 0; attempt < 8 && remaining > 0; attempt++) {
+            FluidStack request = GasThermal.withTemperature(new FluidStack(fluid, remaining), temperatureK);
+            int filled = tank.getTankInventory().fill(request, IFluidHandler.FluidAction.EXECUTE);
+            remaining -= filled;
+            if (filled <= 0)
+                break;
+        }
+        if (remaining != 0)
+            throw new AssertionError("Could not add " + amount + " mB of gas at temperature; "
+                    + remaining + " mB left");
+    }
+
     private static void assertEquals(long expected, long actual, String what) {
         if (expected != actual)
             throw new AssertionError(what + ": expected " + expected + " but got " + actual);
     }
 
-    private static void assertNear(float expected, float actual, float tolerance, String what) {
+    private static void assertNear(double expected, double actual, double tolerance, String what) {
         if (Math.abs(expected - actual) > tolerance)
             throw new AssertionError(what + ": expected " + expected + " but got " + actual);
     }

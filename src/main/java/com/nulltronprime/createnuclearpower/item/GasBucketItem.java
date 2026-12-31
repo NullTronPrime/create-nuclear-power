@@ -20,6 +20,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -34,7 +35,7 @@ public class GasBucketItem extends BucketItem {
     private static final ResourceKey<Block> CREATIVE_TANK_KEY = ResourceKey.create(
             Registries.BLOCK, ResourceLocation.fromNamespaceAndPath("create", "creative_fluid_tank"));
 
-    private final Fluid gasFluid;
+    protected final Fluid gasFluid;
 
     public GasBucketItem(Fluid content, Properties properties) {
         super(content, properties);
@@ -52,6 +53,11 @@ public class GasBucketItem extends BucketItem {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
+        InteractionResult filled = fillContainer(context);
+        return filled != null ? filled : InteractionResult.FAIL;
+    }
+
+    protected InteractionResult fillContainer(UseOnContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
@@ -61,11 +67,11 @@ public class GasBucketItem extends BucketItem {
         if (!state.is(ModBlocks.GAS_TANK.get()) && !state.is(ModBlocks.CREATIVE_GAS_TANK.get())
                 && !state.is(ModBlocks.REACTION_CHAMBER.get())
                 && !state.is(ModBlocks.CENTRIFUGE_MANIFOLD.get()) && !state.is(CREATIVE_TANK_KEY))
-            return InteractionResult.FAIL;
+            return null;
 
         IFluidHandler handler = level.getCapability(Capabilities.FluidHandler.BLOCK, pos, context.getClickedFace());
         if (handler == null)
-            return InteractionResult.FAIL;
+            return null;
 
         FluidStack fs = new FluidStack(gasFluid, 1000);
         int filled = handler.fill(fs, FluidAction.EXECUTE);
@@ -76,7 +82,16 @@ public class GasBucketItem extends BucketItem {
             return InteractionResult.SUCCESS;
         }
 
-        return InteractionResult.FAIL;
+        return null;
+    }
+
+    protected InteractionResult placeContents(UseOnContext context) {
+        return super.useOn(context);
+    }
+
+    protected boolean placeFluidContents(@Nullable Player player, Level level, BlockPos pos,
+                                         @Nullable BlockHitResult result, @Nullable ItemStack stack) {
+        return super.emptyContents(player, level, pos, result, stack);
     }
 
     @Override

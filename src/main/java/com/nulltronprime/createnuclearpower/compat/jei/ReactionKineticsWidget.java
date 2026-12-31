@@ -3,6 +3,8 @@ package com.nulltronprime.createnuclearpower.compat.jei;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipe;
 import com.nulltronprime.createnuclearpower.reaction.ReactionKinetics;
+import com.nulltronprime.createnuclearpower.reaction.ReactionThermodynamics;
+import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.gui.inputs.IJeiInputHandler;
 import mezz.jei.api.gui.inputs.IJeiUserInput;
@@ -25,7 +27,9 @@ public class ReactionKineticsWidget implements IRecipeWidget, IJeiInputHandler {
     private static final int ROW_RATE_TICK = 28;
     private static final int ROW_RATE_SECOND = 39;
     private static final int ROW_CONDITIONS = 52;
-    private static final int ROW_NOTE = 63;
+    private static final int ROW_ENTHALPY = 63;
+    private static final int ROW_GIBBS = 74;
+    private static final int ROW_NOTE = 85;
     private static final int BUTTON_SIZE = 11;
     private static final int MINUS_X = 158;
     private static final int PLUS_X = 174;
@@ -93,10 +97,34 @@ public class ReactionKineticsWidget implements IRecipeWidget, IJeiInputHandler {
         Component note = !pressureActive
                 ? Component.translatable("create_nuclear_power.jei.reaction_chamber.pressure_inactive")
                 : Component.translatable("create_nuclear_power.jei.reaction_chamber.cap");
+        Component enthalpy = Component.translatable("create_nuclear_power.jei.reaction_chamber.enthalpy",
+                formatDecimal(recipe.getReactionEnthalpyKjPerBatch(), 1),
+                Component.translatable(recipe.getReactionEnthalpyKjPerBatch() < 0.0
+                        ? "create_nuclear_power.jei.reaction_chamber.exothermic"
+                        : "create_nuclear_power.jei.reaction_chamber.endothermic"));
+        Component gibbs;
+        if (recipe.requiresExternalWork())
+            gibbs = Component.translatable("create_nuclear_power.jei.reaction_chamber.gibbs_driven",
+                    formatDecimal(ReactionThermodynamics.standardGibbsKj(recipe, temperatureK), 1));
+        else if (Double.isFinite(ReactionThermodynamics.standardTransitionTemperatureK(recipe)))
+            gibbs = Component.translatable("create_nuclear_power.jei.reaction_chamber.gibbs",
+                    formatDecimal(ReactionThermodynamics.standardGibbsKj(recipe, temperatureK), 1),
+                    formatDecimal(ReactionThermodynamics.standardTransitionTemperatureK(recipe), 0));
+        else
+            gibbs = Component.translatable("create_nuclear_power.jei.reaction_chamber.gibbs_no_transition",
+                    formatDecimal(ReactionThermodynamics.standardGibbsKj(recipe, temperatureK), 1));
 
         guiGraphics.drawString(font, rateTick, 0, ROW_RATE_TICK, RATE_COLOR, false);
         guiGraphics.drawString(font, rateSecond, 0, ROW_RATE_SECOND, RATE_COLOR, false);
         guiGraphics.drawString(font, conditions, 0, ROW_CONDITIONS, NOTE_COLOR, false);
+        if (recipe.hasThermodynamicData()) {
+            guiGraphics.drawString(font, enthalpy, 0, ROW_ENTHALPY, NOTE_COLOR, false);
+            guiGraphics.drawString(font, gibbs, 0, ROW_GIBBS, NOTE_COLOR, false);
+        } else {
+            guiGraphics.drawString(font,
+                    Component.translatable("create_nuclear_power.jei.reaction_chamber.no_thermodynamics"),
+                    0, ROW_ENTHALPY, NOTE_COLOR, false);
+        }
         guiGraphics.drawString(font, note, 0, ROW_NOTE, NOTE_COLOR, false);
     }
 
@@ -111,7 +139,7 @@ public class ReactionKineticsWidget implements IRecipeWidget, IJeiInputHandler {
         if (focused == Field.PRESSURE)
             return Component.translatable("create_nuclear_power.jei.reaction_chamber.pressure", input + "_");
         return Component.translatable("create_nuclear_power.jei.reaction_chamber.pressure",
-                formatDecimal(pressureKpa, 2));
+                GasPressure.formatPressureKpa(pressureKpa));
     }
 
     private void drawField(GuiGraphics guiGraphics, Font font, int rowY, Component text, boolean enabled,
@@ -140,7 +168,11 @@ public class ReactionKineticsWidget implements IRecipeWidget, IJeiInputHandler {
             tooltip.add(Component.translatable(!pressureActive
                     ? "create_nuclear_power.jei.reaction_chamber.pressure_inactive_tooltip"
                     : "create_nuclear_power.jei.reaction_chamber.pressure_tooltip"));
-        } else if (mouseY >= ROW_RATE_TICK)
+        } else if (mouseY >= ROW_RATE_TICK && mouseY < ROW_ENTHALPY)
+            tooltip.add(Component.translatable("create_nuclear_power.jei.reaction_chamber.rate_tooltip"));
+        else if (mouseY >= ROW_ENTHALPY && mouseY < ROW_NOTE)
+            tooltip.add(Component.translatable("create_nuclear_power.jei.reaction_chamber.thermodynamics_tooltip"));
+        else if (mouseY >= ROW_NOTE)
             tooltip.add(Component.translatable("create_nuclear_power.jei.reaction_chamber.rate_tooltip"));
     }
 

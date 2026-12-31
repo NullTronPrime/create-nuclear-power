@@ -2,6 +2,10 @@ package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import net.minecraft.world.item.Item;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -43,6 +47,11 @@ public class ModFluids {
     public static DeferredHolder<Fluid, BaseFlowingFluid> SULFURIC_ACID_FLOWING;
     public static DeferredHolder<Fluid, BaseFlowingFluid> NITRIC_ACID;
     public static DeferredHolder<Fluid, BaseFlowingFluid> NITRIC_ACID_FLOWING;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> DISTILLED_WATER;
+    public static DeferredHolder<Fluid, BaseFlowingFluid> DISTILLED_WATER_FLOWING;
+
+    private static final DeferredHolder<Block, LiquidBlock> DISTILLED_WATER_BLOCK = DeferredHolder.create(
+            Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(CreateNuclearPower.MOD_ID, "distilled_water"));
 
     static {
         FLUORINE_GAS = registerFluid("fluorine_gas", ModFluidTypes.FLUORINE_GAS,
@@ -105,21 +114,49 @@ public class ModFluids {
         NITRIC_ACID = registerFluid("nitric_acid", ModFluidTypes.NITRIC_ACID,
                 () -> ModItems.NITRIC_ACID_BUCKET.get());
         NITRIC_ACID_FLOWING = NITRIC_ACID;
+
+        DeferredHolder<Fluid, BaseFlowingFluid>[] distilledSource = new DeferredHolder[1];
+        DeferredHolder<Fluid, BaseFlowingFluid>[] distilledFlowing = new DeferredHolder[1];
+        BaseFlowingFluid.Properties distilledProperties = new BaseFlowingFluid.Properties(
+                ModFluidTypes.DISTILLED_WATER, () -> distilledSource[0].get(), () -> distilledFlowing[0].get())
+                .bucket(() -> ModItems.DISTILLED_WATER_BUCKET.get())
+                .block(DISTILLED_WATER_BLOCK)
+                .tickRate(5)
+                .slopeFindDistance(4)
+                .levelDecreasePerBlock(1)
+                .explosionResistance(100);
+        distilledSource[0] = FLUIDS.register("distilled_water",
+                () -> new BaseFlowingFluid.Source(distilledProperties));
+        distilledFlowing[0] = FLUIDS.register("flowing_distilled_water",
+                () -> new BaseFlowingFluid.Flowing(distilledProperties));
+        DISTILLED_WATER = distilledSource[0];
+        DISTILLED_WATER_FLOWING = distilledFlowing[0];
     }
 
     private static DeferredHolder<Fluid, BaseFlowingFluid> registerFluid(
             String name,
             Supplier<? extends FluidType> type,
             Supplier<? extends Item> bucket) {
+        return registerFluid(name, type, bucket, null);
+    }
+
+    private static DeferredHolder<Fluid, BaseFlowingFluid> registerFluid(
+            String name,
+            Supplier<? extends FluidType> type,
+            Supplier<? extends Item> bucket,
+            Supplier<? extends LiquidBlock> block) {
         DeferredHolder<Fluid, BaseFlowingFluid>[] ref = new DeferredHolder[1];
-        ref[0] = FLUIDS.register(name, () -> new BaseFlowingFluid.Source(
-                new BaseFlowingFluid.Properties(type, ref[0], ref[0])
+        ref[0] = FLUIDS.register(name, () -> {
+            BaseFlowingFluid.Properties properties = new BaseFlowingFluid.Properties(type, ref[0], ref[0])
                         .bucket(bucket)
                         .tickRate(5)
                         .slopeFindDistance(0)
                         .levelDecreasePerBlock(0)
-                        .explosionResistance(0)
-        ));
+                        .explosionResistance(0);
+            if (block != null)
+                properties.block(block);
+            return new BaseFlowingFluid.Source(properties);
+        });
         return ref[0];
     }
 }

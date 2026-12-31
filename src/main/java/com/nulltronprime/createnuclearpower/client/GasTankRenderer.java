@@ -42,7 +42,7 @@ public class GasTankRenderer extends SafeBlockEntityRenderer<GasTankBlockEntity>
         if (fluidStack.isEmpty())
             return;
 
-        boolean isGas = !fluidStack.isEmpty() && fluidStack.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
+        boolean isGas = ModFluidTags.isGas(fluidStack);
 
         float capHeight = 1 / 4f;
         float tankHullWidth = 1 / 16f + 1 / 128f;

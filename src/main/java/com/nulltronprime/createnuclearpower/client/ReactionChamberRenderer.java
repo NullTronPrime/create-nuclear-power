@@ -267,7 +267,7 @@ public class ReactionChamberRenderer extends SafeBlockEntityRenderer<ReactionCha
     }
 
     private static boolean isGas(FluidStack stack) {
-        return !stack.isEmpty() && stack.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
+        return ModFluidTags.isGas(stack);
     }
 
     @Override

@@ -112,7 +112,7 @@ public final class GasNetwork {
         float targetVolume = Math.max(1.0e-6f, target.volume());
         List<FluidStack> gases = new ArrayList<>(source.gases());
         gases.sort(Comparator.comparingDouble(
-                (FluidStack stack) -> stack.getAmount() * GasPressure.getPressureFactor(stack)).reversed());
+                (FluidStack stack) -> GasThermal.effectiveAmountMb(stack)).reversed());
 
         float sourcePressure = source.pressure();
         float targetPressure = target.pressure();
@@ -123,17 +123,20 @@ public final class GasNetwork {
                 break;
             if (!target.canReceive(gas))
                 continue;
-            int targetAmount = amountOf(target, gas);
-            double sourcePartial = gas.getAmount() / (double) sourceVolume;
-            double targetPartial = targetAmount / (double) targetVolume;
+            double sourceEffective = GasThermal.effectiveAmountMb(gas);
+            double targetEffective = effectiveAmountOf(target, gas);
+            double sourcePartial = sourceEffective / (double) sourceVolume;
+            double targetPartial = targetEffective / (double) targetVolume;
             if (sourcePartial <= targetPartial + 1.0e-9)
                 continue;
-            double equilibrium = (gas.getAmount() * (double) targetVolume
-                    - targetAmount * (double) sourceVolume)
+            double equilibriumEffective = (sourceEffective * (double) targetVolume
+                    - targetEffective * (double) sourceVolume)
                     / (sourceVolume + targetVolume);
-            if (equilibrium <= 0.0)
+            if (equilibriumEffective <= 0.0)
                 continue;
-            int amount = (int) Math.min(Math.min(equilibrium, budget), gas.getAmount());
+            double equilibriumAmount = equilibriumEffective * GasThermal.AMBIENT_TEMPERATURE_K
+                    / GasThermal.getTemperatureK(gas);
+            int amount = (int) Math.min(Math.min(Math.floor(equilibriumAmount), budget), gas.getAmount());
             if (amount <= 0)
                 continue;
             FluidStack request = gas.copy();
@@ -157,7 +160,7 @@ public final class GasNetwork {
             return 0;
         List<FluidStack> gases = new ArrayList<>(source.gases());
         gases.sort(Comparator.comparingDouble(
-                (FluidStack stack) -> stack.getAmount() * GasPressure.getPressureFactor(stack)).reversed());
+                (FluidStack stack) -> GasThermal.effectiveAmountMb(stack)).reversed());
         int budget = maxMb;
         int total = 0;
         for (FluidStack gas : gases) {
@@ -183,11 +186,11 @@ public final class GasNetwork {
         return total;
     }
 
-    private static int amountOf(Endpoint endpoint, FluidStack gas) {
-        int total = 0;
+    private static double effectiveAmountOf(Endpoint endpoint, FluidStack gas) {
+        double total = 0.0;
         for (FluidStack stack : endpoint.gases()) {
-            if (FluidStack.isSameFluidSameComponents(stack, gas))
-                total += stack.getAmount();
+            if (GasThermal.sameGas(stack, gas))
+                total += GasThermal.effectiveAmountMb(stack);
         }
         return total;
     }
@@ -275,7 +278,7 @@ public final class GasNetwork {
     }
 
     private static boolean isGas(FluidStack stack) {
-        return !stack.isEmpty() && stack.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
+        return ModFluidTags.isGas(stack);
     }
 
     private record Network(BlockPos leader, List<Endpoint> endpoints) {
@@ -338,7 +341,7 @@ public final class GasNetwork {
                 existing = ((CentrifugeCylinderBlockEntity) blockEntity).getGas();
             else
                 existing = ((GasTankBlockEntity) blockEntity).getTankInventory().getFluidInTank(0);
-            return existing.isEmpty() || FluidStack.isSameFluidSameComponents(existing, gas);
+            return existing.isEmpty() || GasThermal.sameGas(existing, gas);
         }
 
         private int receive(FluidStack gas, int amount) {

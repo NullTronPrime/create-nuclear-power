@@ -31,6 +31,10 @@ public final class ReactionChamberRecipe {
     private final List<ItemStack> itemOutputs;
     private final int processingTime;
     private final double activationEnergyKj;
+    private final double reactionEnthalpyKjPerBatch;
+    private final double reactionEntropyJPerBatchK;
+    private final boolean hasThermodynamicData;
+    private final boolean requiresExternalWork;
 
     public ReactionChamberRecipe(ResourceLocation id, List<ItemInput> itemInputs,
                                  List<FluidInput> fluidInputs, List<FluidStack> fluidOutputs,
@@ -43,6 +47,24 @@ public final class ReactionChamberRecipe {
                                  List<FluidInput> fluidInputs, List<FluidStack> fluidOutputs,
                                  List<ItemStack> itemOutputs, int processingTime,
                                  double activationEnergyKj) {
+        this(id, itemInputs, fluidInputs, fluidOutputs, itemOutputs, processingTime,
+                activationEnergyKj, Double.NaN, Double.NaN, false);
+    }
+
+    public ReactionChamberRecipe(ResourceLocation id, List<ItemInput> itemInputs,
+                                 List<FluidInput> fluidInputs, List<FluidStack> fluidOutputs,
+                                 List<ItemStack> itemOutputs, int processingTime,
+                                 double activationEnergyKj, double reactionEnthalpyKjPerBatch,
+                                 double reactionEntropyJPerBatchK) {
+        this(id, itemInputs, fluidInputs, fluidOutputs, itemOutputs, processingTime,
+                activationEnergyKj, reactionEnthalpyKjPerBatch, reactionEntropyJPerBatchK, false);
+    }
+
+    public ReactionChamberRecipe(ResourceLocation id, List<ItemInput> itemInputs,
+                                 List<FluidInput> fluidInputs, List<FluidStack> fluidOutputs,
+                                 List<ItemStack> itemOutputs, int processingTime,
+                                 double activationEnergyKj, double reactionEnthalpyKjPerBatch,
+                                 double reactionEntropyJPerBatchK, boolean requiresExternalWork) {
         this.id = id;
         this.itemInputs = List.copyOf(itemInputs);
         this.fluidInputs = List.copyOf(fluidInputs);
@@ -52,6 +74,15 @@ public final class ReactionChamberRecipe {
         if (!Double.isFinite(activationEnergyKj))
             throw new IllegalArgumentException("Activation energy must be finite");
         this.activationEnergyKj = activationEnergyKj;
+        boolean hasThermodynamics = Double.isFinite(reactionEnthalpyKjPerBatch)
+                || Double.isFinite(reactionEntropyJPerBatchK);
+        if (hasThermodynamics && !(Double.isFinite(reactionEnthalpyKjPerBatch)
+                && Double.isFinite(reactionEntropyJPerBatchK)))
+            throw new IllegalArgumentException("Reaction enthalpy and entropy must be supplied together");
+        this.hasThermodynamicData = hasThermodynamics;
+        this.reactionEnthalpyKjPerBatch = hasThermodynamics ? reactionEnthalpyKjPerBatch : 0.0;
+        this.reactionEntropyJPerBatchK = hasThermodynamics ? reactionEntropyJPerBatchK : 0.0;
+        this.requiresExternalWork = requiresExternalWork;
     }
 
     public static ReactionChamberRecipe fromJson(ResourceLocation id, JsonObject json) {
@@ -70,8 +101,17 @@ public final class ReactionChamberRecipe {
         double activationEnergyKj = json.has("activationEnergyKj")
                 ? GsonHelper.getAsDouble(json, "activationEnergyKj")
                 : ReactionKinetics.DEFAULT_ACTIVATION_ENERGY_KJ;
+        boolean hasEnthalpy = json.has("reactionEnthalpyKj");
+        boolean hasEntropy = json.has("reactionEntropyJPerK");
+        if (hasEnthalpy != hasEntropy)
+            throw new JsonParseException("reactionEnthalpyKj and reactionEntropyJPerK must be supplied together");
+        double reactionEnthalpyKj = hasEnthalpy
+                ? GsonHelper.getAsDouble(json, "reactionEnthalpyKj") : Double.NaN;
+        double reactionEntropyJPerK = hasEntropy
+                ? GsonHelper.getAsDouble(json, "reactionEntropyJPerK") : Double.NaN;
+        boolean requiresExternalWork = GsonHelper.getAsBoolean(json, "externalWork", false);
         return new ReactionChamberRecipe(id, itemInputs, fluidInputs, fluidOutputs, itemOutputs, time,
-                activationEnergyKj);
+                activationEnergyKj, reactionEnthalpyKj, reactionEntropyJPerK, requiresExternalWork);
     }
 
     private static List<ItemInput> parseItemInputs(JsonObject json) {
@@ -244,6 +284,22 @@ public final class ReactionChamberRecipe {
 
     public double getActivationEnergyKj() {
         return activationEnergyKj;
+    }
+
+    public boolean hasThermodynamicData() {
+        return hasThermodynamicData;
+    }
+
+    public double getReactionEnthalpyKjPerBatch() {
+        return reactionEnthalpyKjPerBatch;
+    }
+
+    public double getReactionEntropyJPerBatchK() {
+        return reactionEntropyJPerBatchK;
+    }
+
+    public boolean requiresExternalWork() {
+        return requiresExternalWork;
     }
 
     public String getTranslationKey() {

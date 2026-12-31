@@ -1,5 +1,6 @@
 {
   "activationEnergyKj": 120.0,
+  "externalWork": true,
   "fluids": [
     {
       "amount": 1000,
@@ -7,6 +8,8 @@
       "order": 1.0
     }
   ],
+  "reactionEnthalpyKj": 273.3,
+  "reactionEntropyJPerK": -7.04,
   "results": {
     "fluids": [
       {

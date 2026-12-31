@@ -62,6 +62,9 @@ public class ModFluidTypes {
     public static final DeferredHolder<FluidType, FluidType> NITRIC_ACID =
             FLUID_TYPES.register("nitric_acid", () -> createLiquidType("nitric_acid", 0xFFE8E0F0));
 
+    public static final DeferredHolder<FluidType, FluidType> DISTILLED_WATER =
+            FLUID_TYPES.register("distilled_water", () -> createDistilledWaterType("distilled_water", 0xFF00DCFF));
+
     private static FluidType createGasType(String name, int tint) {
         String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;
         return new FluidType(FluidType.Properties.create()
@@ -120,11 +123,19 @@ public class ModFluidTypes {
     }
 
     private static FluidType createLiquidType(String name, int tint) {
+        return createLiquidType(name, tint, null);
+    }
+
+    private static FluidType createDistilledWaterType(String name, int tint) {
+        return createLiquidType(name, tint, ResourceLocation.withDefaultNamespace("block/water_overlay"));
+    }
+
+    private static FluidType createLiquidType(String name, int tint, ResourceLocation overlay) {
         String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;
         return new FluidType(FluidType.Properties.create()
                 .descriptionId(descId)
-                .density(1200)
-                .viscosity(1200)
+                .density(overlay == null ? 1200 : 1000)
+                .viscosity(overlay == null ? 1200 : 1000)
                 .temperature(300)
         ) {
             @Override
@@ -141,6 +152,11 @@ public class ModFluidTypes {
                     @Override
                     public ResourceLocation getFlowingTexture() {
                         return flow;
+                    }
+
+                    @Override
+                    public ResourceLocation getOverlayTexture() {
+                        return overlay;
                     }
 
                     @Override

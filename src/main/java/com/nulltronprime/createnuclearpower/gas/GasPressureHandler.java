@@ -17,14 +17,14 @@ public class GasPressureHandler {
     private final float maxPressure;
     private int gasAmountMb;
     private float currentPressure;
-    private float pressureFactor;
+    private float gasTemperatureK;
     private boolean holdingGas;
 
     public GasPressureHandler(float maxPressure) {
         this.maxPressure = maxPressure;
         this.gasAmountMb = 0;
         this.currentPressure = 0;
-        this.pressureFactor = 1f;
+        this.gasTemperatureK = (float) GasThermal.AMBIENT_TEMPERATURE_K;
         this.holdingGas = false;
     }
 
@@ -48,15 +48,19 @@ public class GasPressureHandler {
         return gasAmountMb;
     }
 
+    public float getGasTemperatureK() {
+        return gasTemperatureK;
+    }
+
     public void updateGasState(FluidStack fluid) {
         boolean wasHolding = holdingGas;
-        holdingGas = !fluid.isEmpty() && fluid.getFluid().builtInRegistryHolder().is(ModFluidTags.GASES);
+        holdingGas = ModFluidTags.isGas(fluid);
         if (!holdingGas) {
             gasAmountMb = 0;
             currentPressure = 0;
-            pressureFactor = 1f;
+            gasTemperatureK = (float) GasThermal.AMBIENT_TEMPERATURE_K;
         } else {
-            pressureFactor = GasPressure.getPressureFactor(fluid);
+            gasTemperatureK = (float) GasThermal.getTemperatureK(fluid);
         }
     }
 
@@ -80,7 +84,7 @@ public class GasPressureHandler {
             currentPressure = 0;
             return;
         }
-        currentPressure = gasAmountMb * pressureFactor / (1000f * tankBlocks);
+        currentPressure = (float) GasThermal.pressureKpa(gasAmountMb, gasTemperatureK, 1000.0 * tankBlocks);
     }
 
     public boolean tickRupture(Level level, BlockPos controllerPos, int width, int height) {
@@ -131,6 +135,7 @@ public class GasPressureHandler {
         CompoundTag tag = new CompoundTag();
         tag.putInt("GasAmountMb", gasAmountMb);
         tag.putFloat("Pressure", currentPressure);
+        tag.putFloat("GasTemperature", gasTemperatureK);
         tag.putBoolean("HoldingGas", holdingGas);
         return tag;
     }
@@ -141,6 +146,9 @@ public class GasPressureHandler {
         else if (tag.contains("GasAmount"))
             gasAmountMb = tag.getInt("GasAmount") * 1000;
         currentPressure = tag.getFloat("Pressure");
+        gasTemperatureK = tag.contains("GasTemperature")
+                ? (float) GasThermal.clampTemperature(tag.getFloat("GasTemperature"))
+                : (float) GasThermal.AMBIENT_TEMPERATURE_K;
         holdingGas = tag.getBoolean("HoldingGas");
     }
 }
