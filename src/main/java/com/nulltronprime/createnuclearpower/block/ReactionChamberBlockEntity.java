@@ -4,13 +4,14 @@ import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipe;
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipes;
 import com.nulltronprime.createnuclearpower.reaction.ReactionKinetics;
 import com.nulltronprime.createnuclearpower.reaction.ReactionThermodynamics;
+import com.nulltronprime.createnuclearpower.CNPConfig;
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
-import com.nulltronprime.createnuclearpower.gas.ContainerHeatSource;
-import com.nulltronprime.createnuclearpower.gas.FluidThermal;
+import com.nulltronprime.createnuclearpower.heat.HeatVessel;
+import com.nulltronprime.createnuclearpower.heat.VesselHeat;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
-import com.nulltronprime.createnuclearpower.registry.ModFluids;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
+import com.nulltronprime.createnuclearpower.registry.ModFluids;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.fluids.FluidPropagator;
@@ -55,7 +56,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public class ReactionChamberBlockEntity extends SmartBlockEntity
-        implements IMultiBlockEntityContainer, IHaveGoggleInformation {
+        implements IMultiBlockEntityContainer, IHaveGoggleInformation, HeatVessel {
 
     public static final int MAX_GAS_TYPES = 8;
     public static final float MAX_PRESSURE = 6f;
@@ -70,10 +71,11 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     private static final int LEGACY_SOLIDS_FORMAT = 2;
     private static final int LEGACY_SOLIDS_SLOTS = 8;
     private static final int LEGACY_SOLIDS_INPUT_SLOTS = 4;
-    private static final long VOLUME_PER_BLOCK_DM3 = 50L;
+    private static final long VOLUME_PER_BLOCK_DM3 = GasPressure.VOLUME_PER_BLOCK_DM3;
     private static final int MAX_WIDTH = 5;
     private static final int MAX_HEIGHT = 5;
 
+    private final VesselHeat heat = new VesselHeat(this::onHeatChanged, this::getContentsCapacity);
     private final FluidStack[] gasContents = new FluidStack[MAX_GAS_TYPES];
     private final ItemStackHandler itemInventory = new ItemStackHandler(ITEM_SLOTS) {
         @Override
@@ -107,9 +109,9 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             if (allowedByVolume <= 0L)
                 return stack;
             int allowed = (int) Math.min(stack.getCount(), allowedByVolume);
-            double weightedGasMb = getPressureWeightedGasMb();
+            double weightedGasMb = getWeightedGasMb();
             if (weightedGasMb > 0.0) {
-                double pressureHeadroom = (getGasHeadspaceMb() - weightedGasMb / getMaxPressure())
+                double pressureHeadroom = (getGasHeadspaceMb() - weightedGasMb / (double) getMaxPressure())
                         / SOLID_VOLUME_MB_PER_ITEM;
                 if (pressureHeadroom < 0.0)
                     return stack;
@@ -121,6 +123,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             toInsert.setCount(allowed);
             ItemStack remainder = super.insertItem(slot, toInsert, simulate);
             int inserted = allowed - remainder.getCount();
+            if (!simulate)
+                heat.receive(inserted * VesselHeat.CAPACITY_PER_ITEM, VesselHeat.AMBIENT_K);
             if (inserted == stack.getCount())
                 return ItemStack.EMPTY;
             ItemStack leftover = stack.copy();
@@ -136,7 +140,6 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     private int width = 1;
     private int height = 1;
     private boolean window = true;
-    private double containerTemperatureK = GasThermal.AMBIENT_TEMPERATURE_K;
 
     private final Map<ResourceLocation, ActiveReaction> activeReactions = new LinkedHashMap<>();
     private long nextReactionStartOrder;
@@ -188,13 +191,41 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         if (level.isClientSide || !isController())
             return;
 
-        if (level.getGameTime() % 20L == 0L)
-            updateContainerTemperatureFromEnvironment();
-        if (level.getGameTime() % 20L == 0L)
-            equalizeGasTemperatures();
+        heat.lookForBurners(level, worldPosition, width, height);
+        if (heat.tick(level.getGameTime(), worldPosition, width, height, gasContents))
+            sendData();
         tickReactions();
         if (level.getGameTime() % 20L == 0L)
             refreshRates();
+    }
+
+    private void onHeatChanged() {
+        if (level != null && !level.isClientSide)
+            level.blockEntityChanged(worldPosition);
+    }
+
+    @Override
+    public VesselHeat getHeat() {
+        ReactionChamberBlockEntity controllerBE = getControllerBE();
+        return controllerBE == null ? heat : controllerBE.heat;
+    }
+
+    private double getContentsCapacity() {
+        double total = getSolidItemCount() * VesselHeat.CAPACITY_PER_ITEM;
+        for (FluidStack fluid : gasContents)
+            total += VesselHeat.capacityOf(fluid);
+        return total;
+    }
+
+    public void shareHeat() {
+        if (level == null || level.isClientSide || !isController())
+            return;
+        for (BlockPos pos : BlockPos.betweenClosed(worldPosition,
+                worldPosition.offset(width - 1, height - 1, width - 1))) {
+            if (level.getBlockEntity(pos) instanceof ReactionChamberBlockEntity part
+                    && worldPosition.equals(part.getController()))
+                part.heat.setKelvin(heat.getKelvin());
+        }
     }
 
     private void onPositionChanged() {
@@ -302,15 +333,6 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         return (int) Math.min(Integer.MAX_VALUE, total);
     }
 
-    public int getTotalGasMb() {
-        long total = 0;
-        for (FluidStack fluid : gasContents) {
-            if (isGas(fluid))
-                total += fluid.getAmount();
-        }
-        return (int) Math.min(Integer.MAX_VALUE, total);
-    }
-
     public float getTotalFluidDm3() {
         return getTotalFluidMb() / 1000f;
     }
@@ -328,6 +350,10 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         return getGasHeadspaceMb() / 1000f;
     }
 
+    public float getWeightedGasDm3() {
+        return (float) (getWeightedGasMb() / 1000.0);
+    }
+
     public double getCompressionRatio() {
         long headspace = getGasHeadspaceMb();
         if (headspace <= 0L)
@@ -335,7 +361,16 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         return getVolumeDm3() * 1000.0 / headspace;
     }
 
-    private double getPressureWeightedGasMb() {
+    public int getTotalGasMb() {
+        long total = 0;
+        for (FluidStack fluid : gasContents) {
+            if (isGas(fluid))
+                total += fluid.getAmount();
+        }
+        return (int) Math.min(Integer.MAX_VALUE, total);
+    }
+
+    private double getWeightedGasMb() {
         double total = 0;
         for (FluidStack gas : gasContents) {
             if (isGas(gas))
@@ -348,107 +383,19 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         return ModFluidTags.isGas(stack);
     }
 
-    private static boolean sameContent(FluidStack first, FluidStack second) {
-        if (first.isEmpty() || second.isEmpty())
-            return false;
-        if (isGas(first) && isGas(second))
-            return GasThermal.sameGas(first, second);
-        return FluidStack.isSameFluidSameComponents(first, second);
-    }
-
     private static boolean matchesRecipeFluid(FluidStack stored, FluidStack required) {
-        if (stored.isEmpty() || required.isEmpty())
-            return false;
-        if (isGas(stored) && isGas(required))
-            return GasThermal.sameGas(stored, required);
-        if (!stored.getComponentsPatch().equals(required.getComponentsPatch()))
-            return false;
-        if (FluidStack.isSameFluid(stored, required))
-            return true;
-        return required.getFluid() == Fluids.WATER
-                && stored.getFluid() == ModFluids.DISTILLED_WATER.get();
+        return GasThermal.sameGas(stored, required)
+                || required.is(Fluids.WATER) && stored.is(ModFluids.DISTILLED_WATER.get())
+                && stored.getComponentsPatch().equals(required.getComponentsPatch());
     }
 
     public float getPressure() {
         long headspaceMb = Math.max(1L, getGasHeadspaceMb());
-        return (float) (getPressureWeightedGasMb() / headspaceMb);
+        return (float) (getWeightedGasMb() / headspaceMb);
     }
 
     public float getMaxPressure() {
         return MAX_PRESSURE;
-    }
-
-    public double getContainerTemperatureK() {
-        ReactionChamberBlockEntity controller = getControllerBE();
-        return controller == null ? containerTemperatureK : controller.containerTemperatureK;
-    }
-
-    public void setContainerTemperatureK(double temperatureK) {
-        ReactionChamberBlockEntity controller = getControllerBE();
-        if (controller != null && controller != this) {
-            controller.setContainerTemperatureK(temperatureK);
-            return;
-        }
-        double clamped = GasThermal.clampTemperature(temperatureK);
-        if (Math.abs(clamped - containerTemperatureK) <= 1.0e-9)
-            return;
-        containerTemperatureK = clamped;
-        setChanged();
-        sendData();
-    }
-
-    public double getContainerHeatCapacityJPerK() {
-        ReactionChamberBlockEntity controller = getControllerBE();
-        if (controller != null && controller != this)
-            return controller.getContainerHeatCapacityJPerK();
-        return Math.max(1L, getVolumeDm3()) * GasThermal.CONTAINER_HEAT_CAPACITY_J_PER_K_PER_DM3
-                + FluidThermal.liquidHeatCapacityJPerK(gasContents);
-    }
-
-    public boolean updateContainerTemperatureFromEnvironment() {
-        ReactionChamberBlockEntity controller = getControllerBE();
-        if (controller != null && controller != this)
-            return controller.updateContainerTemperatureFromEnvironment();
-        if (level == null)
-            return false;
-        double capacity = getContainerHeatCapacityJPerK();
-        ContainerHeatSource.HeatSource source = ContainerHeatSource.find(level, worldPosition, width, height);
-        double nextTemperature;
-        if (source.isActive()) {
-            nextTemperature = GasThermal.relax(containerTemperatureK, source.temperatureK(), capacity,
-                    source.conductanceWPerK(), GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
-        } else {
-            nextTemperature = GasThermal.relax(containerTemperatureK, GasThermal.AMBIENT_TEMPERATURE_K,
-                    capacity, getVolumeDm3() * GasThermal.AMBIENT_HEAT_TRANSFER_W_PER_K_PER_DM3,
-                    GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
-        }
-        nextTemperature = GasThermal.clampTemperature(nextTemperature);
-        if (Math.abs(nextTemperature - containerTemperatureK) <= 1.0e-9)
-            return false;
-        containerTemperatureK = nextTemperature;
-        setChanged();
-        sendData();
-        return true;
-    }
-
-    public boolean equalizeGasTemperatures() {
-        ReactionChamberBlockEntity controller = getControllerBE();
-        if (controller != null && controller != this)
-            return controller.equalizeGasTemperatures();
-        GasThermal.Equalization result = GasThermal.equalize(gasContents, containerTemperatureK,
-                getContainerHeatCapacityJPerK(), GasThermal.GAS_CONTAINER_HEAT_TRANSFER_W_PER_K,
-                GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
-        boolean containerChanged = Math.abs(result.containerTemperatureK() - containerTemperatureK) > 1.0e-9;
-        if (!result.gasChanged() && !containerChanged)
-            return false;
-        containerTemperatureK = result.containerTemperatureK();
-        if (result.gasChanged())
-            onGasChanged();
-        else {
-            setChanged();
-            sendData();
-        }
-        return true;
     }
 
     public boolean hasWindow() {
@@ -485,6 +432,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             return;
 
         boolean changed = false;
+        double movedCapacity = getContentsCapacity();
         for (int i = 0; i < gasContents.length; i++) {
             FluidStack source = gasContents[i];
             if (source.isEmpty())
@@ -512,8 +460,10 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             }
         }
 
-        if (changed)
+        if (changed) {
+            target.heat.receive(movedCapacity - getContentsCapacity(), heat.getKelvin());
             target.onGasChanged();
+        }
     }
 
     @Override
@@ -529,9 +479,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                         GasPressure.formatPressureKpa(controllerBE.getPressure()),
                         GasPressure.formatPressureKpa(controllerBE.getMaxPressure()))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.temperature",
-                        String.format(Locale.ROOT, "%.1f", controllerBE.getContainerTemperatureK()))
-                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(controllerBE.heat.tooltip());
         tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.volume",
                         String.format(Locale.ROOT, "%d", controllerBE.getVolumeDm3()))
                 .withStyle(ChatFormatting.GRAY));
@@ -557,26 +505,22 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                     .withStyle(ChatFormatting.GRAY));
         } else {
             List<FluidStack> gases = contents.stream().filter(ModFluidTags::isGas).toList();
-            List<FluidStack> liquids = contents.stream()
-                    .filter(stack -> !ModFluidTags.isGas(stack)).toList();
-            if (!gases.isEmpty()) {
+            List<FluidStack> liquids = contents.stream().filter(stack -> !ModFluidTags.isGas(stack)).toList();
+            if (!gases.isEmpty())
                 tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.gases")
                         .withStyle(ChatFormatting.WHITE));
-            }
             for (FluidStack gas : gases) {
                 tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.gas_entry",
                                 gas.getHoverName(), String.format(Locale.ROOT, "%.1f", gas.getAmount() / 1000f),
-                                String.format(Locale.ROOT, "%.1f", GasThermal.getTemperatureK(gas)))
+                                VesselHeat.celsius(GasThermal.getTemperatureK(gas)))
                         .withStyle(ChatFormatting.AQUA));
             }
-            if (!liquids.isEmpty()) {
+            if (!liquids.isEmpty())
                 tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.liquids")
                         .withStyle(ChatFormatting.WHITE));
-            }
             for (FluidStack liquid : liquids) {
                 tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.liquid_entry",
-                                liquid.getHoverName(),
-                                String.format(Locale.ROOT, "%.1f", liquid.getAmount() / 1000f))
+                                liquid.getHoverName(), String.format(Locale.ROOT, "%.1f", liquid.getAmount() / 1000f))
                         .withStyle(ChatFormatting.BLUE));
             }
         }
@@ -657,11 +601,13 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         for (Map.Entry<ResourceLocation, ActiveReaction> entry : activeSnapshot) {
             ReactionChamberRecipe recipe = recipesById.get(entry.getKey());
             ActiveReaction active = entry.getValue();
-            if (!canAdvance(recipe) || !advanceReaction(recipe, active)) {
+            if (!canAdvance(recipe)) {
                 activeReactions.remove(recipe.getId());
                 changed = true;
                 continue;
             }
+            if (!advanceReaction(recipe, active))
+                continue;
             changed = true;
             if (!canAdvance(recipe))
                 activeReactions.remove(recipe.getId());
@@ -672,9 +618,10 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 continue;
             ActiveReaction active = new ActiveReaction(0.0, nextReactionStartOrder++);
             activeReactions.put(recipe.getId(), active);
-            if (!advanceReaction(recipe, active))
+            if (advanceReaction(recipe, active))
+                changed = true;
+            else
                 activeReactions.remove(recipe.getId());
-            changed = true;
         }
 
         changed |= activeReactions.keySet().removeIf(id -> {
@@ -730,7 +677,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
 
     private boolean hasFluid(FluidStack fluid) {
         for (FluidStack gas : gasContents) {
-            if (sameContent(gas, fluid))
+            if (GasThermal.sameGas(gas, fluid))
                 return true;
         }
         return false;
@@ -752,50 +699,70 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         return hasInput ? Math.max(0.0, remaining) : 0.0;
     }
 
-    private double remainingOutputExtent(ReactionChamberRecipe recipe) {
+    private long netSpaceMb(ReactionChamberRecipe recipe) {
         long netItems = 0;
         for (ItemStack product : recipe.getItemOutputs())
             netItems += product.getCount();
         for (ReactionChamberRecipe.ItemInput input : recipe.getItemInputs())
             netItems -= input.count();
         long netSpaceMb = netItems * SOLID_VOLUME_MB_PER_ITEM;
-        double netGasEffectiveMb = 0.0;
         for (FluidStack product : recipe.getFluidOutputs()) {
-            if (isGas(product))
-                netGasEffectiveMb += GasThermal.effectiveAmountMb(product.getAmount(), containerTemperatureK);
-            else
+            if (!isGas(product))
                 netSpaceMb += product.getAmount();
         }
         for (ReactionChamberRecipe.FluidInput input : recipe.getFluidInputs()) {
-            if (isGas(input.fluid()))
-                netGasEffectiveMb -= GasThermal.effectiveAmountMb(input.fluid().getAmount(),
-                        getStoredGasTemperatureK(input.fluid()));
-            else
+            if (!isGas(input.fluid()))
                 netSpaceMb -= input.fluid().getAmount();
         }
+        return netSpaceMb;
+    }
 
+    private double netWeightedGasMb(ReactionChamberRecipe recipe) {
+        double netGasWeightedMb = 0.0;
+        for (FluidStack product : recipe.getFluidOutputs()) {
+            if (isGas(product))
+                netGasWeightedMb += GasThermal.effectiveAmountMb(product.getAmount(), heat.getKelvin());
+        }
+        for (ReactionChamberRecipe.FluidInput input : recipe.getFluidInputs()) {
+            if (isGas(input.fluid()))
+                netGasWeightedMb -= GasThermal.effectiveAmountMb(input.fluid().getAmount(),
+                        getStoredGasKelvin(input.fluid()));
+        }
+        return netGasWeightedMb;
+    }
+
+    private double getStoredGasKelvin(FluidStack requirement) {
+        for (FluidStack gas : gasContents) {
+            if (matchesRecipeFluid(gas, requirement))
+                return GasThermal.getTemperatureK(gas);
+        }
+        return heat.getKelvin();
+    }
+
+    private boolean lowersPressure(ReactionChamberRecipe recipe) {
+        double headspace = Math.max(1L, getGasHeadspaceMb());
+        return netWeightedGasMb(recipe) * headspace + getWeightedGasMb() * netSpaceMb(recipe) < 0.0;
+    }
+
+    private double remainingOutputExtent(ReactionChamberRecipe recipe) {
+        long netSpaceMb = netSpaceMb(recipe);
         double limit = Double.POSITIVE_INFINITY;
         long capacity = getCapacityMb();
         if (netSpaceMb > 0L) {
             long freeMb = Math.max(0L, capacity - getSolidVolumeMb() - getTotalLiquidMb());
             limit = Math.min(limit, freeMb / (double) netSpaceMb);
         }
+        if (lowersPressure(recipe))
+            return limit;
         long headspace = getGasHeadspaceMb();
-        double headroom = (double) getMaxPressure() * headspace - getPressureWeightedGasMb();
+        double maxPressure = (double) getMaxPressure();
+        double headroom = maxPressure * headspace - getWeightedGasMb();
         if (headroom < 0.0)
             return 0.0;
-        double pressureSlope = netGasEffectiveMb + (double) getMaxPressure() * netSpaceMb;
+        double pressureSlope = netWeightedGasMb(recipe) + maxPressure * netSpaceMb;
         if (pressureSlope > 0.0)
             limit = Math.min(limit, headroom / pressureSlope);
         return limit;
-    }
-
-    private double getStoredGasTemperatureK(FluidStack requirement) {
-        for (FluidStack gas : gasContents) {
-            if (matchesRecipeFluid(gas, requirement))
-                return GasThermal.getTemperatureK(gas);
-        }
-        return containerTemperatureK;
     }
 
     private boolean advanceReaction(ReactionChamberRecipe recipe, ActiveReaction active) {
@@ -806,6 +773,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         double step = Math.min(rate, remaining);
         if (step <= 0.0)
             return false;
+        boolean lowersPressure = lowersPressure(recipe);
         double oldExtent = active.extent;
         double newExtent = Math.min(oldExtent + step, oldExtent + remaining);
         for (int attempt = 0; attempt < 8 && newExtent > oldExtent; attempt++) {
@@ -845,6 +813,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                         continue;
                     FluidStack addition = product.copy();
                     addition.setAmount(delta);
+                    if (isGas(addition))
+                        GasThermal.setTemperatureK(addition, heat.getKelvin());
                     if (!addGas(gases, addition)) {
                         fits = false;
                         break;
@@ -874,20 +844,20 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 }
                 long solidMb = itemTotal * SOLID_VOLUME_MB_PER_ITEM;
                 long liquidMb = 0;
-                double effectiveGasMb = 0.0;
+                double weightedGasMb = 0.0;
                 for (FluidStack gas : gases) {
                     if (gas.isEmpty())
                         continue;
                     if (isGas(gas))
-                        effectiveGasMb += GasThermal.effectiveAmountMb(gas);
+                        weightedGasMb += GasThermal.effectiveAmountMb(gas);
                     else
                         liquidMb += gas.getAmount();
                 }
                 if (solidMb + liquidMb > capacity) {
                     fits = false;
-                } else if (effectiveGasMb > 0.0) {
+                } else if (weightedGasMb > 0.0 && !lowersPressure) {
                     long headspace = capacity - solidMb - liquidMb;
-                    if (headspace <= 0L || effectiveGasMb > (double) getMaxPressure() * headspace)
+                    if (headspace <= 0L || weightedGasMb > (double) getMaxPressure() * headspace)
                         fits = false;
                 }
             }
@@ -903,16 +873,9 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                     updatingItemSlots = false;
                 }
                 active.extent = newExtent;
-                double heatJ = ReactionThermodynamics.reactionHeatJ(recipe, newExtent - oldExtent);
-                if (Double.isFinite(heatJ) && heatJ != 0.0) {
-                    double heatCapacity = getContainerHeatCapacityJPerK();
-                    double nextTemperature = GasThermal.clampTemperature(
-                            containerTemperatureK + heatJ / heatCapacity);
-                    if (Math.abs(nextTemperature - containerTemperatureK) > 1.0e-9) {
-                        containerTemperatureK = nextTemperature;
-                        contentsChanged = true;
-                    }
-                }
+                double heatKj = ReactionThermodynamics.reactionHeatJ(recipe, newExtent - oldExtent) / 1000.0;
+                if (heatKj != 0.0)
+                    heat.addHeat(heatKj * CNPConfig.SERVER.reactionHeatPerKj.get());
                 if (changedContent)
                     contentsChanged = true;
                 return true;
@@ -948,16 +911,12 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         double compression = gasCompressionFactor();
         double pressureFactor = ReactionKinetics.pressureFactor(recipe, compression);
         double rate = ReactionKinetics.rate(recipe, concentrationFactor(recipe),
-                containerTemperatureK, pressureFactor);
-        return rate * ReactionThermodynamics.forwardFactor(recipe, gasContents,
-                getGasHeadspaceMb(), containerTemperatureK);
+                heat.getKelvin(), pressureFactor);
+        return rate * ReactionThermodynamics.forwardFactor(recipe, gasContents, getGasHeadspaceMb(), heat.getKelvin());
     }
 
     private double gasCompressionFactor() {
-        long headspaceMb = getGasHeadspaceMb();
-        if (headspaceMb <= 0)
-            return Double.POSITIVE_INFINITY;
-        return getCapacityMb() / (double) headspaceMb;
+        return getCapacityMb() / (double) Math.max(1L, getGasHeadspaceMb());
     }
 
     private long getFluidAmount(FluidStack requirement) {
@@ -979,8 +938,11 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             ReactionChamberRecipe recipe = recipesById.get(entry.getKey());
             if (recipe == null)
                 continue;
+            double rate = reactionRate(recipe);
+            if (rate <= 0.0)
+                continue;
             long etaSeconds = estimateEtaSeconds(recipe, entry.getValue());
-            rates.add(new RateInfo(recipe.getTranslationKey(), (float) reactionRate(recipe), etaSeconds));
+            rates.add(new RateInfo(recipe.getTranslationKey(), (float) rate, etaSeconds));
         }
         if (rates.equals(syncedRates))
             return;
@@ -1098,7 +1060,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     private boolean addGas(FluidStack[] gases, FluidStack product) {
         int target = -1;
         for (int i = 0; i < gases.length; i++) {
-            if (sameContent(gases[i], product)) {
+            if (GasThermal.sameGas(gases[i], product)) {
                 target = i;
                 break;
             }
@@ -1114,17 +1076,19 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         if (target < 0)
             return false;
 
-        FluidStack incoming = product.copy();
-        if (isGas(incoming) && !GasThermal.hasTemperature(incoming))
-            GasThermal.setTemperatureK(incoming, containerTemperatureK);
         if (gases[target].isEmpty()) {
-            gases[target] = incoming;
-        } else if (isGas(gases[target]) && isGas(incoming)) {
-            GasThermal.mergeGas(gases[target], incoming, incoming.getAmount());
+            gases[target] = product.copy();
         } else {
-            gases[target].grow(incoming.getAmount());
+            grow(gases[target], product, product.getAmount());
         }
         return true;
+    }
+
+    private static void grow(FluidStack stored, FluidStack added, int amount) {
+        if (isGas(stored))
+            GasThermal.mergeGas(stored, added, amount);
+        else
+            stored.grow(amount);
     }
 
     private void trimToCapacity() {
@@ -1142,12 +1106,6 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             if (fluid.isEmpty())
                 gasContents[i] = FluidStack.EMPTY;
         }
-        if (getGasHeadspaceMb() <= 0L && getPressureWeightedGasMb() > 0.0) {
-            for (int i = 0; i < gasContents.length; i++) {
-                if (isGas(gasContents[i]))
-                    gasContents[i] = FluidStack.EMPTY;
-            }
-        }
     }
 
     private int fillGas(FluidStack resource, FluidAction action) {
@@ -1156,7 +1114,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
 
         int target = -1;
         for (int i = 0; i < gasContents.length; i++) {
-            if (sameContent(gasContents[i], resource)) {
+            if (GasThermal.sameGas(gasContents[i], resource)) {
                 target = i;
                 break;
             }
@@ -1177,36 +1135,32 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             long headspace = getGasHeadspaceMb();
             if (headspace <= 0L)
                 return 0;
-            double temperatureRatio = GasThermal.getTemperatureK(resource) / GasThermal.AMBIENT_TEMPERATURE_K;
-            double room = ((double) getMaxPressure() * headspace - getPressureWeightedGasMb()) / temperatureRatio;
+            double room = (double) getMaxPressure() * headspace - getWeightedGasMb();
+            room /= GasThermal.expansion(resource);
             if (room <= 0.0)
                 return 0;
             filled = (int) Math.min(resource.getAmount(), Math.floor(room + 1.0e-6));
         } else {
-            int space = getFluidCapacityMb() - getTotalLiquidMb();
-            double pressureRoom = getGasHeadspaceMb()
-                    - getPressureWeightedGasMb() / getMaxPressure();
-            int roomByPressure = (int) Math.max(0.0,
-                    Math.min(Integer.MAX_VALUE, Math.floor(pressureRoom + 1.0e-9)));
-            space = Math.min(space, roomByPressure);
-            if (space <= 0)
+            double space = (double) getFluidCapacityMb() - getTotalLiquidMb();
+            double weightedGasMb = getWeightedGasMb();
+            if (weightedGasMb > 0.0)
+                space = Math.min(space, Math.floor(getGasHeadspaceMb() - weightedGasMb / (double) getMaxPressure() + 1.0e-9));
+            if (space <= 0.0)
                 return 0;
-            filled = Math.min(resource.getAmount(), space);
+            filled = (int) Math.min(resource.getAmount(), space);
         }
         if (filled <= 0)
             return 0;
 
         if (action.execute()) {
             if (gasContents[target].isEmpty()) {
-                FluidStack copy = resource.copyWithAmount(filled);
-                if (isGas(copy))
-                    GasThermal.setTemperatureK(copy, GasThermal.getTemperatureK(resource));
+                FluidStack copy = resource.copy();
+                copy.setAmount(filled);
                 gasContents[target] = copy;
-            } else if (isGas(gasContents[target]) && isGas(resource)) {
-                GasThermal.mergeGas(gasContents[target], resource, filled);
             } else {
-                gasContents[target].grow(filled);
+                grow(gasContents[target], resource, filled);
             }
+            heat.receiveFluid(resource, filled);
             onGasChanged();
         }
         return filled;
@@ -1216,7 +1170,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         if (resource.isEmpty())
             return FluidStack.EMPTY;
         for (int i = 0; i < gasContents.length; i++) {
-            if (!sameContent(gasContents[i], resource))
+            if (!GasThermal.sameGas(gasContents[i], resource))
                 continue;
             int drained = Math.min(resource.getAmount(), gasContents[i].getAmount());
             if (drained <= 0)
@@ -1309,6 +1263,9 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         this.controller = controller;
         if (level != null)
             level.invalidateCapabilities(worldPosition);
+        if (level != null && !isController()
+                && level.getBlockEntity(controller) instanceof ReactionChamberBlockEntity chamber)
+            chamber.heat.joinBlock(heat.getKelvin());
         setChanged();
         sendData();
     }
@@ -1318,6 +1275,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         if (level == null || level.isClientSide)
             return;
         updateConnectivity = true;
+        heat.setKelvin(getHeat().getKelvin());
+        heat.setBlocks(1);
         controller = null;
         width = 1;
         height = 1;
@@ -1363,6 +1322,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 level.setBlock(getBlockPos(), state, Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE);
         }
         if (isController() && level != null) {
+            heat.setBlocks(width * width * height);
             setWindows(window);
             trimToCapacity();
         } else if (level != null && !level.isClientSide) {
@@ -1505,9 +1465,6 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             window = compound.getBoolean("Window");
             width = compound.getInt("Size");
             height = compound.getInt("Height");
-            containerTemperatureK = compound.contains("ContainerTemperature")
-                    ? GasThermal.clampTemperature(compound.getDouble("ContainerTemperature"))
-                    : GasThermal.AMBIENT_TEMPERATURE_K;
 
             Arrays.fill(gasContents, FluidStack.EMPTY);
             int gasFormat = compound.contains("GasFormat") ? compound.getInt("GasFormat") : 1;
@@ -1521,15 +1478,10 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 if (stack.isEmpty() || amount <= 0)
                     continue;
                 stack.setAmount(amount);
-                if (isGas(stack))
-                    GasThermal.setTemperatureK(stack, GasThermal.getTemperatureK(stack));
                 boolean merged = false;
                 for (int j = 0; j < gasContents.length; j++) {
-                    if (sameContent(gasContents[j], stack)) {
-                        if (isGas(gasContents[j]))
-                            GasThermal.mergeGas(gasContents[j], stack, amount);
-                        else
-                            gasContents[j].grow(amount);
+                    if (GasThermal.sameGas(gasContents[j], stack)) {
+                        grow(gasContents[j], stack, amount);
                         merged = true;
                         break;
                     }
@@ -1544,6 +1496,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 }
             }
 
+            heat.read(compound, width * width * height);
             readItems(compound, registries);
             readReactionProgress(compound);
             syncedRates = readRates(compound);
@@ -1576,7 +1529,6 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             compound.putBoolean("Window", window);
             compound.putInt("Size", width);
             compound.putInt("Height", height);
-            compound.putDouble("ContainerTemperature", containerTemperatureK);
 
             ListTag gasList = new ListTag();
             for (FluidStack gas : gasContents) {
@@ -1588,6 +1540,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 gasList.add(gasTag);
             }
             compound.put("GasContents", gasList);
+            heat.write(compound);
             compound.putInt("GasFormat", GAS_FORMAT);
             compound.putInt("SolidsFormat", SOLIDS_FORMAT);
             writeSolidItems(compound, registries);
@@ -1613,7 +1566,6 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             compound.putBoolean("Window", window);
             compound.putInt("Size", width);
             compound.putInt("Height", height);
-            compound.putDouble("ContainerTemperature", containerTemperatureK);
         }
     }
 

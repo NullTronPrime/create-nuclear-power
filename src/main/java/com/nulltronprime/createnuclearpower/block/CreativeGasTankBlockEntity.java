@@ -1,6 +1,8 @@
 package com.nulltronprime.createnuclearpower.block;
 
 import com.nulltronprime.createnuclearpower.gas.GasPressureHandler;
+import com.nulltronprime.createnuclearpower.gas.GasThermal;
+import com.nulltronprime.createnuclearpower.heat.VesselHeat;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
 import com.simibubi.create.foundation.fluid.SmartFluidTank;
@@ -16,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.IFluidTank;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
@@ -74,6 +77,21 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
     }
 
     @Override
+    protected VesselHeat createHeat() {
+        return new VesselHeat(() -> {
+        }, () -> 0.0) {
+            @Override
+            public void setKelvin(double value) {
+            }
+        };
+    }
+
+    @Override
+    public IFluidTank getTank(int tank) {
+        return tankInventory;
+    }
+
+    @Override
     protected SmartFluidTank createInventory() {
         return createCreativeTank();
     }
@@ -105,7 +123,7 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
                 if (!ModFluidTags.isGas(resource))
                     return 0;
                 if (action.execute())
-                    setFluid(resource.copy());
+                    setFluid(GasThermal.withTemperature(resource, VesselHeat.AMBIENT_K));
                 return resource.getAmount();
             }
 
@@ -121,9 +139,9 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
             @Override
             public FluidStack drain(FluidStack resource, FluidAction action) {
                 FluidStack stored = getFluid();
-                if (stored.isEmpty() || !FluidStack.isSameFluidSameComponents(stored, resource))
+                if (stored.isEmpty() || !GasThermal.sameGas(stored, resource))
                     return FluidStack.EMPTY;
-                return resource.copy();
+                return stored.copyWithAmount(resource.getAmount());
             }
 
             @Override
@@ -176,12 +194,6 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
                 .withStyle(ChatFormatting.GRAY)
                 .append(Component.literal("\u221E / \u221E kPa")
                         .withStyle(ChatFormatting.GOLD)));
-        tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.temperature",
-                        String.format("%.1f", controllerBE.getGasHandler().getGasTemperatureK()))
-                .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.container_temperature",
-                        String.format("%.1f", controllerBE.getContainerTemperatureK()))
-                .withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.gas")
                 .withStyle(ChatFormatting.AQUA));
 

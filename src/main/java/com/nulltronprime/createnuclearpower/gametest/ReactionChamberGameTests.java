@@ -1,11 +1,7 @@
 package com.nulltronprime.createnuclearpower.gametest;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
-import com.nulltronprime.createnuclearpower.block.CentrifugeCylinderBlockEntity;
-import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
-import com.nulltronprime.createnuclearpower.gas.ContainerHeatSource;
-import com.nulltronprime.createnuclearpower.gas.FluidThermal;
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipe;
@@ -15,10 +11,7 @@ import com.nulltronprime.createnuclearpower.reaction.ReactionThermodynamics;
 import com.nulltronprime.createnuclearpower.registry.ModBlocks;
 import com.nulltronprime.createnuclearpower.registry.ModFluids;
 import com.nulltronprime.createnuclearpower.registry.ModItems;
-import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
-import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -248,7 +241,7 @@ public class ReactionChamberGameTests {
         assertNear(5.0, excessPressureRate, 1.0e-9, "uncapped gas pressure rate");
         double heatedRate = ReactionKinetics.hypotheticalRate(recipe, 400.0,
                 ReactionKinetics.REFERENCE_PRESSURE_KPA);
-        double expectedHeated = 0.05 * Math.exp(-50000.0 / 8.314462618
+        double expectedHeated = 0.05 * Math.exp(-50000.0 * 0.15 / 8.314462618
                 * (1.0 / 400.0 - 1.0 / ReactionKinetics.REFERENCE_TEMPERATURE_K));
         assertNear(expectedHeated, heatedRate, 1.0e-9, "heated rate");
         ReactionChamberRecipe nitrogenDioxide = ReactionChamberRecipes.getRecipes().stream()
@@ -321,7 +314,7 @@ public class ReactionChamberGameTests {
     public static void gasTemperatureNbtRoundTrip(GameTestHelper helper) {
         ReactionChamberBlockEntity chamber = placeChamber(helper);
         fillAt(chamber, ModFluids.NITROGEN_GAS.get(), 1000, 596.3);
-        chamber.setContainerTemperatureK(400.0);
+        chamber.getHeat().setKelvin(400.0);
         double expectedPressure = GasThermal.pressureKpa(1000, 596.3, chamber.getGasHeadspaceMb());
         assertNear(expectedPressure, chamber.getPressure(), 1.0e-7, "hot gas pressure");
         CompoundTag saved = new CompoundTag();
@@ -329,7 +322,7 @@ public class ReactionChamberGameTests {
         helper.setBlock(3, 1, 1, ModBlocks.REACTION_CHAMBER.get());
         ReactionChamberBlockEntity loaded = helper.getBlockEntity(new BlockPos(3, 1, 1));
         loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
-        assertNear(400.0, loaded.getContainerTemperatureK(), 1.0e-6,
+        assertNear(400.0, loaded.getHeat().getKelvin(), 1.0e-6,
                 "container temperature after NBT round trip");
         List<FluidStack> contents = loaded.getFluidContents();
         assertEquals(1, contents.size(), "loaded gas types");
@@ -358,34 +351,6 @@ public class ReactionChamberGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)
-    public static void gasAndContainerEqualizeConservingEnergy(GameTestHelper helper) {
-        ReactionChamberBlockEntity chamber = placeChamber(helper);
-        fillAt(chamber, ModFluids.NITROGEN_GAS.get(), 100000, 300.0);
-        chamber.setContainerTemperatureK(600.0);
-        FluidStack gas = chamber.getFluidContents().get(0);
-        double containerCapacity = chamber.getContainerHeatCapacityJPerK();
-        double gasCapacity = GasThermal.heatCapacityJPerK(gas);
-        double initialContainerTemperature = chamber.getContainerTemperatureK();
-        double initialGasTemperature = GasThermal.getTemperatureK(gas);
-        double initialEnergy = containerCapacity * initialContainerTemperature
-                + gasCapacity * initialGasTemperature;
-        for (int i = 0; i < 40; i++)
-            chamber.equalizeGasTemperatures();
-        double finalContainerTemperature = chamber.getContainerTemperatureK();
-        double finalGasTemperature = GasThermal.getTemperatureK(chamber.getFluidContents().get(0));
-        double finalEnergy = containerCapacity * finalContainerTemperature
-                + gasCapacity * finalGasTemperature;
-        if (!(finalGasTemperature > initialGasTemperature && finalContainerTemperature < initialContainerTemperature))
-            throw new AssertionError("Gas should warm while its container cools");
-        assertNear(finalContainerTemperature, finalGasTemperature, 0.01,
-                "gas and container should reach the same equilibrium temperature");
-        assertNear(initialEnergy, finalEnergy, 0.01, "thermal energy should be conserved");
-        assertNear(GasThermal.pressureKpa(100000, finalGasTemperature, chamber.getGasHeadspaceMb()),
-                chamber.getPressure(), 1.0e-5, "pressure after thermal equalization");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 40)
     public static void exothermicReactionHeatsChamber(GameTestHelper helper) {
         ReactionChamberRecipe water = findRecipe("water_from_hydrogen");
         List<ReactionChamberRecipe> previous = swapRecipes(List.of(water));
@@ -393,15 +358,15 @@ public class ReactionChamberGameTests {
             ReactionChamberBlockEntity chamber = placeChamber(helper);
             fill(chamber, ModFluids.HYDROGEN_GAS.get(), 1000);
             fill(chamber, ModFluids.OXYGEN_GAS.get(), 500);
-            double initialTemperature = chamber.getContainerTemperatureK();
+            double initialTemperature = chamber.getHeat().getKelvin();
             tick(chamber);
             double extent = extent(chamber, water.getId());
             double expectedTemperature = initialTemperature
-                    + ReactionThermodynamics.reactionHeatJ(water, extent)
-                    / chamber.getContainerHeatCapacityJPerK();
-            assertNear(expectedTemperature, chamber.getContainerTemperatureK(), 1.0e-4,
+                    + ReactionThermodynamics.reactionHeatJ(water, extent) / 1000.0
+                    / (10.0 + 0.002 * chamber.getTotalLiquidMb());
+            assertNear(expectedTemperature, chamber.getHeat().getKelvin(), 1.0e-4,
                     "temperature after exothermic conversion");
-            if (chamber.getContainerTemperatureK() <= initialTemperature)
+            if (chamber.getHeat().getKelvin() <= initialTemperature)
                 throw new AssertionError("Exothermic reaction did not heat its container");
             helper.succeed();
         } finally {
@@ -415,95 +380,23 @@ public class ReactionChamberGameTests {
         List<ReactionChamberRecipe> previous = swapRecipes(List.of(calcination));
         try {
             ReactionChamberBlockEntity chamber = placeChamber(helper);
-            chamber.getItemHandler().setStackInSlot(0, new ItemStack(ModItems.URANYL_NITRATE.get(), 2));
-            chamber.setContainerTemperatureK(1000.0);
+            chamber.getItemHandler().setStackInSlot(0, new ItemStack(ModItems.URANYL_NITRATE.get(), 64));
+            chamber.getHeat().setKelvin(1000.0);
             tick(chamber);
-            int remaining = itemAmount(chamber, ModItems.URANYL_NITRATE.get());
-            double extent = (2 - remaining) / 2.0;
+            double extent = extent(chamber, calcination.getId());
             if (extent <= 0.0)
                 throw new AssertionError("Endothermic reaction did not consume any input");
             double expectedTemperature = 1000.0
-                    + ReactionThermodynamics.reactionHeatJ(calcination, extent)
-                    / chamber.getContainerHeatCapacityJPerK();
-            assertNear(expectedTemperature, chamber.getContainerTemperatureK(), 1.0e-4,
+                    + ReactionThermodynamics.reactionHeatJ(calcination, extent) / 1000.0
+                    / (10.0 + 0.2 * chamber.getSolidItemCount());
+            assertNear(expectedTemperature, chamber.getHeat().getKelvin(), 1.0e-4,
                     "temperature after endothermic conversion");
-            if (chamber.getContainerTemperatureK() >= 1000.0)
+            if (chamber.getHeat().getKelvin() >= 1000.0)
                 throw new AssertionError("Endothermic reaction did not cool its container");
             helper.succeed();
         } finally {
             swapRecipes(previous);
         }
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 40)
-    public static void blazeBurnerHeatsChamberAndGas(GameTestHelper helper) {
-        ReactionChamberBlockEntity chamber = placeChamber(helper);
-        fill(chamber, ModFluids.OXYGEN_GAS.get(), 1000);
-        placeBlazeBurner(helper, new BlockPos(2, 1, 1), HeatLevel.KINDLED);
-        for (int i = 0; i < 10; i++)
-            chamber.updateContainerTemperatureFromEnvironment();
-        assertNear(373.15, chamber.getContainerTemperatureK(), 0.05,
-                "chamber temperature with a kindled blaze burner");
-        chamber.equalizeGasTemperatures();
-        assertNear(373.15, GasThermal.getTemperatureK(chamber.getFluidContents().get(0)), 0.1,
-                "gas temperature after heating from the chamber");
-        placeBlazeBurner(helper, new BlockPos(2, 1, 1), HeatLevel.SEETHING);
-        for (int i = 0; i < 10; i++)
-            chamber.updateContainerTemperatureFromEnvironment();
-        assertNear(473.15, chamber.getContainerTemperatureK(), 0.05,
-                "chamber temperature with a seething blaze burner");
-        chamber.equalizeGasTemperatures();
-        assertNear(473.15, GasThermal.getTemperatureK(chamber.getFluidContents().get(0)), 0.1,
-                "gas temperature with a seething blaze burner");
-        placeBlazeBurner(helper, new BlockPos(2, 1, 1),
-                Enum.valueOf(BlazeBurnerBlock.HeatLevel.class, "NUCLEAR"));
-        for (int i = 0; i < 10; i++)
-            chamber.updateContainerTemperatureFromEnvironment();
-        assertNear(673.15, chamber.getContainerTemperatureK(), 0.05,
-                "chamber temperature with a nuclear blaze burner");
-        chamber.equalizeGasTemperatures();
-        assertNear(673.15, GasThermal.getTemperatureK(chamber.getFluidContents().get(0)), 0.1,
-                "gas temperature with a nuclear blaze burner");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 40)
-    public static void unheatedChamberLosesHeatToAmbient(GameTestHelper helper) {
-        ReactionChamberBlockEntity chamber = placeChamber(helper);
-        chamber.setContainerTemperatureK(600.0);
-        for (int i = 0; i < 100; i++)
-            chamber.updateContainerTemperatureFromEnvironment();
-        assertNear(298.15, chamber.getContainerTemperatureK(), 0.1,
-                "unheated chamber cools to ambient");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 40)
-    public static void liquidsHaveSpecificHeatCapacity(GameTestHelper helper) {
-        assertNear(4184.0, FluidThermal.specificHeatJPerKgK(new FluidStack(Fluids.WATER, 1000)),
-                1.0e-9, "water specific heat");
-        assertNear(4184.0, FluidThermal.specificHeatJPerKgK(
-                        new FluidStack(ModFluids.DISTILLED_WATER.get(), 1000)),
-                1.0e-9, "distilled water specific heat");
-        assertNear(1380.0, FluidThermal.specificHeatJPerKgK(
-                        new FluidStack(ModFluids.SULFURIC_ACID.get(), 1000)),
-                1.0e-9, "sulfuric acid specific heat");
-        assertNear(1720.0, FluidThermal.specificHeatJPerKgK(
-                        new FluidStack(ModFluids.NITRIC_ACID.get(), 1000)),
-                1.0e-9, "nitric acid specific heat");
-        assertNear(4184.0, FluidThermal.liquidHeatCapacityJPerK(
-                        new FluidStack(Fluids.WATER, 1000)),
-                1.0e-6, "one litre of water heat capacity");
-        assertNear(0.0, FluidThermal.liquidHeatCapacityJPerK(
-                        new FluidStack(ModFluids.OXYGEN_GAS.get(), 1000)),
-                1.0e-9, "gas liquid heat capacity");
-        ReactionChamberBlockEntity chamber = placeChamber(helper);
-        assertNear(500.0, chamber.getContainerHeatCapacityJPerK(), 1.0e-6,
-                "empty chamber thermal mass");
-        fill(chamber, Fluids.WATER, 1000);
-        assertNear(4684.0, chamber.getContainerHeatCapacityJPerK(), 1.0e-6,
-                "chamber thermal mass with one litre of water");
-        helper.succeed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)
@@ -538,32 +431,15 @@ public class ReactionChamberGameTests {
             throw new AssertionError("Distilled water was not consumed by nitric acid formation");
         if (fluidAmount(nitric, ModFluids.NITRIC_ACID.get()) <= 0)
             throw new AssertionError("Nitric acid formation produced no acid from distilled water");
-        helper.succeed();
-    }
-
-    @GameTest(template = "empty", timeoutTicks = 40)
-    public static void blazeBurnersHeatAllGasContainers(GameTestHelper helper) {
-        helper.setBlock(3, 1, 1, ModBlocks.GAS_TANK.get());
-        helper.setBlock(5, 1, 1, ModBlocks.CENTRIFUGE_CYLINDER.get());
-        GasTankBlockEntity tank = helper.getBlockEntity(new BlockPos(3, 1, 1));
-        CentrifugeCylinderBlockEntity centrifuge = helper.getBlockEntity(new BlockPos(5, 1, 1));
-        placeBlazeBurner(helper, new BlockPos(4, 1, 1), HeatLevel.KINDLED);
-        placeBlazeBurner(helper, new BlockPos(6, 1, 1), HeatLevel.SEETHING);
-        for (int i = 0; i < 10; i++) {
-            tank.updateContainerTemperatureFromEnvironment();
-            centrifuge.updateContainerTemperatureFromEnvironment();
-        }
-        assertNear(373.15, tank.getContainerTemperatureK(), 0.05,
-                "gas tank temperature with a kindled blaze burner");
-        assertNear(473.15, centrifuge.getContainerTemperatureK(), 0.05,
-                "centrifuge temperature with a seething blaze burner");
-        placeBlazeBurner(helper, new BlockPos(2, 6, 2), HeatLevel.KINDLED);
-        ContainerHeatSource.HeatSource topSource = ContainerHeatSource.find(helper.getLevel(),
-                helper.absolutePos(new BlockPos(1, 3, 1)), 3, 3);
-        if (!topSource.isActive())
-            throw new AssertionError("Blaze burner on the top centre of a 3x3 vessel was not detected");
-        assertNear(373.15, topSource.temperatureK(), 1.0e-9,
-                "top-centre burner target temperature");
+        helper.setBlock(5, 5, 1, ModBlocks.REACTION_CHAMBER.get());
+        ReactionChamberBlockEntity small = helper.getBlockEntity(new BlockPos(5, 5, 1));
+        fillAt(small, ModFluids.NITROGEN_DIOXIDE_GAS.get(), 3000, 298.15);
+        fill(small, ModFluids.DISTILLED_WATER.get(), 1000);
+        for (int i = 0; i < 4000; i++)
+            tick(small);
+        if (fluidAmount(small, ModFluids.NITRIC_ACID.get()) < 1500)
+            throw new AssertionError("Three buckets of nitrogen dioxide made only "
+                    + fluidAmount(small, ModFluids.NITRIC_ACID.get()) + " mB of acid");
         helper.succeed();
     }
 
@@ -646,6 +522,89 @@ public class ReactionChamberGameTests {
         assertNear(chamber.getMaxPressure(), chamber.getPressure(), 0.5, "pressure stays within the tank limit");
         if (chamber.getPressure() <= initialPressure)
             throw new AssertionError("Solids and liquids should reduce gas headspace and raise pressure");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void liquidStopsAtThePressureLimit(GameTestHelper helper) {
+        ReactionChamberBlockEntity chamber = placeChamber(helper);
+        fill(chamber, ModFluids.NITROGEN_GAS.get(), 150000);
+        FluidStack water = new FluidStack(Fluids.WATER, 50000);
+        assertEquals(25000, chamber.getGasHandler().fill(water, IFluidHandler.FluidAction.SIMULATE), "simulated water");
+        assertEquals(25000, chamber.getGasHandler().fill(water, IFluidHandler.FluidAction.EXECUTE), "accepted water");
+        assertNear(6.0, chamber.getPressure(), 1.0e-5, "pressure after filling");
+        assertEquals(0, chamber.getGasHandler().fill(water, IFluidHandler.FluidAction.EXECUTE), "water at the limit");
+        assertEquals(150000, fluidAmount(chamber, ModFluids.NITROGEN_GAS.get()), "gas after filling");
+
+        helper.setBlock(3, 1, 1, ModBlocks.REACTION_CHAMBER.get());
+        ReactionChamberBlockEntity noGas = helper.getBlockEntity(new BlockPos(3, 1, 1));
+        assertEquals(50000, noGas.getGasHandler().fill(new FluidStack(Fluids.WATER, 60000),
+                IFluidHandler.FluidAction.EXECUTE), "water without gas");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void pressureLoweringReactionRunsAboveTheLimit(GameTestHelper helper) {
+        ReactionChamberBlockEntity chamber = placeChamber(helper);
+        Item dust = ModItems.CALCIUM_FLUORIDE_DUST.get();
+        ReactionChamberRecipe recipe = new ReactionChamberRecipe(id("gametest_condense"), List.of(),
+                List.of(new ReactionChamberRecipe.FluidInput(new FluidStack(ModFluids.NITROGEN_GAS.get(), 1000), 0f)),
+                List.of(), List.of(new ItemStack(dust)), 20);
+        List<ReactionChamberRecipe> previous = swapRecipes(List.of(recipe));
+        try {
+            fill(chamber, ModFluids.NITROGEN_GAS.get(), 60000);
+            chamber.getItemHandler().setStackInSlot(0, new ItemStack(ModItems.URANIUM_TRIOXIDE_POWDER.get(), 420));
+            assertNear(7.5, chamber.getPressure(), 1.0e-5, "starting pressure");
+            for (int i = 0; i < 20; i++)
+                tick(chamber);
+            assertEquals(59000, fluidAmount(chamber, ModFluids.NITROGEN_GAS.get()), "gas after one batch");
+            assertEquals(1, itemAmount(chamber, dust), "product after one batch");
+            assertNear(59000.0 / 7900.0, chamber.getPressure(), 1.0e-5, "pressure after one batch");
+            helper.succeed();
+        } finally {
+            swapRecipes(previous);
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void pressureRaisingReactionStopsAboveTheLimit(GameTestHelper helper) {
+        ReactionChamberBlockEntity chamber = placeChamber(helper);
+        ReactionChamberRecipe recipe = new ReactionChamberRecipe(id("gametest_raise"), List.of(),
+                List.of(new ReactionChamberRecipe.FluidInput(new FluidStack(ModFluids.NITROGEN_GAS.get(), 100), 0f)),
+                List.of(new FluidStack(Fluids.WATER, 1000)), List.of(), 20);
+        List<ReactionChamberRecipe> previous = swapRecipes(List.of(recipe));
+        try {
+            fill(chamber, ModFluids.NITROGEN_GAS.get(), 60000);
+            chamber.getItemHandler().setStackInSlot(0, new ItemStack(ModItems.URANIUM_TRIOXIDE_POWDER.get(), 420));
+            for (int i = 0; i < 20; i++)
+                tick(chamber);
+            assertEquals(60000, fluidAmount(chamber, ModFluids.NITROGEN_GAS.get()), "gas above the limit");
+            assertEquals(0, fluidAmount(chamber, Fluids.WATER), "water above the limit");
+            helper.succeed();
+        } finally {
+            swapRecipes(previous);
+        }
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void fullChamberKeepsItsGasOnLoad(GameTestHelper helper) {
+        ReactionChamberBlockEntity chamber = placeChamber(helper);
+        fill(chamber, ModFluids.NITROGEN_GAS.get(), 1000);
+        fill(chamber, Fluids.WATER, 10000);
+        chamber.getItemHandler().setStackInSlot(0, new ItemStack(ModItems.CALCIUM_FLUORIDE_DUST.get(), 400));
+        assertEquals(0, chamber.getGasHeadspaceMb(), "headspace of a full chamber");
+        CompoundTag saved = new CompoundTag();
+        chamber.saveAdditional(saved, helper.getLevel().registryAccess());
+        helper.setBlock(3, 1, 1, ModBlocks.REACTION_CHAMBER.get());
+        ReactionChamberBlockEntity loaded = helper.getBlockEntity(new BlockPos(3, 1, 1));
+        loaded.loadWithComponents(saved, helper.getLevel().registryAccess());
+        assertEquals(1000, fluidAmount(loaded, ModFluids.NITROGEN_GAS.get()), "gas after loading");
+        assertEquals(10000, fluidAmount(loaded, Fluids.WATER), "water after loading");
+        assertEquals(400, loaded.getSolidItemCount(), "solids after loading");
+        if (!Float.isFinite(loaded.getPressure()) || loaded.getPressure() <= loaded.getMaxPressure())
+            throw new AssertionError("Trapped gas should read above the limit: " + loaded.getPressure());
+        loaded.notifyMultiUpdated();
+        assertEquals(1000, fluidAmount(loaded, ModFluids.NITROGEN_GAS.get()), "gas after a resize");
         helper.succeed();
     }
 
@@ -861,9 +820,13 @@ public class ReactionChamberGameTests {
         double highPressureFactor = ReactionThermodynamics.forwardFactor(nitricAcid,
                 new FluidStack[]{new FluidStack(ModFluids.NITROGEN_DIOXIDE_GAS.get(), 150000)},
                 50000, 298.15);
-        assertNear(0.0, lowPressureFactor, 1.0e-9, "low-pressure nitric acid thermodynamic factor");
-        if (highPressureFactor <= 0.0)
-            throw new AssertionError("High NO2 pressure should make nitric acid formation thermodynamically accessible");
+        if (lowPressureFactor < 0.9 || highPressureFactor < 0.9)
+            throw new AssertionError("Nitric acid should form at room temperature");
+        if (ReactionThermodynamics.standardForwardFactor(nitricAcid, 298.15) < 0.9)
+            throw new AssertionError("The recipe page should show nitric acid forming at room temperature");
+        assertNear(0.0, ReactionThermodynamics.forwardFactor(nitricAcid,
+                new FluidStack[]{new FluidStack(ModFluids.NITROGEN_DIOXIDE_GAS.get(), 1500)},
+                50000, 423.15), 1.0e-9, "hot nitric acid thermodynamic factor");
         if (!"0.002028".equals(GasPressure.formatPressureKpa(0.002028)))
             throw new AssertionError("Small pressure should retain enough displayed precision");
         if (!"5.5".equals(GasPressure.formatPressureKpa(5.5))
@@ -881,13 +844,6 @@ public class ReactionChamberGameTests {
     private static ReactionChamberBlockEntity placeChamber(GameTestHelper helper) {
         helper.setBlock(1, 1, 1, ModBlocks.REACTION_CHAMBER.get());
         return helper.getBlockEntity(new BlockPos(1, 1, 1));
-    }
-
-    private static void placeBlazeBurner(GameTestHelper helper, BlockPos relativePos, HeatLevel heatLevel) {
-        var burnerBlock = BuiltInRegistries.BLOCK.get(
-                ResourceLocation.fromNamespaceAndPath("create", "blaze_burner"));
-        helper.getLevel().setBlockAndUpdate(helper.absolutePos(relativePos),
-                burnerBlock.defaultBlockState().setValue(BlazeBurnerBlock.HEAT_LEVEL, heatLevel));
     }
 
     private static ReactionChamberRecipe findRecipe(String path) {

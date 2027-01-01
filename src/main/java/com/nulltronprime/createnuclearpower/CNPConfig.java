@@ -7,12 +7,18 @@ public class CNPConfig {
 
     public static final ModConfigSpec SPEC;
     public static final CNPConfig INSTANCE;
+    public static final ModConfigSpec SERVER_SPEC;
+    public static final Server SERVER;
 
     static {
         Pair<CNPConfig, ModConfigSpec> specPair = new ModConfigSpec.Builder()
                 .configure(CNPConfig::new);
         INSTANCE = specPair.getLeft();
         SPEC = specPair.getRight();
+
+        Pair<Server, ModConfigSpec> serverPair = new ModConfigSpec.Builder().configure(Server::new);
+        SERVER = serverPair.getLeft();
+        SERVER_SPEC = serverPair.getRight();
     }
 
     public final ModConfigSpec.BooleanValue enableExampleFeature;
@@ -30,5 +36,25 @@ public class CNPConfig {
                 .defineInRange("exampleItemDropChance", 10, 0, 100);
 
         builder.pop();
+    }
+
+    public static class Server {
+
+        public final ModConfigSpec.DoubleValue activationEnergyScale;
+        public final ModConfigSpec.DoubleValue reactionHeatPerKj;
+
+        Server(ModConfigSpec.Builder builder) {
+            builder.push("reactions");
+
+            activationEnergyScale = builder
+                    .comment("How strongly temperature changes reaction speed. 1 is the real strength, 0 turns it off (default: 0.15)")
+                    .defineInRange("activationEnergyScale", 0.15, 0.0, 1.0);
+
+            reactionHeatPerKj = builder
+                    .comment("Heat units a reaction gives off or takes in for each kJ of its reaction heat. 0 turns it off (default: 1)")
+                    .defineInRange("reactionHeatPerKj", 1.0, 0.0, 1000.0);
+
+            builder.pop();
+        }
     }
 }

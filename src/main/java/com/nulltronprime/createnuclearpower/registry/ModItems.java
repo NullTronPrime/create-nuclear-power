@@ -24,6 +24,9 @@ public class ModItems {
     public static final DeferredItem<BlockItem> EXAMPLE_BLOCK_ITEM =
             ITEMS.registerSimpleBlockItem("example_block", ModBlocks.EXAMPLE_BLOCK);
 
+    public static final DeferredItem<BlockItem> TEST_HEATER_ITEM =
+            ITEMS.registerSimpleBlockItem("test_heater", ModBlocks.TEST_HEATER);
+
     public static final DeferredItem<Item> EXAMPLE_GEM = ITEMS.registerSimpleItem(
             "example_gem",
             new Item.Properties()

@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import com.nulltronprime.createnuclearpower.item.GasBucketItem;
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipes;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
+import com.nulltronprime.createnuclearpower.heat.HeatVessel;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
@@ -71,10 +72,18 @@ public class ReactionChamberBlock extends Block implements IWrenchable, IBE<Reac
     }
 
     @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, BlockPos neighbourPos,
+                                   boolean moved) {
+        super.neighborChanged(state, level, pos, neighbour, neighbourPos, moved);
+        HeatVessel.neighbourChanged(level, pos);
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         if (state.hasBlockEntity() && (state.getBlock() != newState.getBlock() || !newState.hasBlockEntity())) {
             BlockEntity blockEntity = level.getBlockEntity(pos);
             if (blockEntity instanceof ReactionChamberBlockEntity chamber) {
+                chamber.shareHeat();
                 chamber.dropContents();
                 level.removeBlockEntity(pos);
                 ConnectivityHandler.splitMulti(chamber);

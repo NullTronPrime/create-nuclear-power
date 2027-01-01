@@ -106,7 +106,7 @@ public final class ReactionThermodynamics {
     }
 
     public static double reactionHeatJ(ReactionChamberRecipe recipe, double extent) {
-        if (!recipe.hasThermodynamicData() || extent == 0.0)
+        if (!recipe.hasThermodynamicData() || recipe.requiresExternalWork() || extent == 0.0)
             return 0.0;
         return -recipe.getReactionEnthalpyKjPerBatch() * 1000.0 * extent;
     }

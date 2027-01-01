@@ -43,6 +43,7 @@ public class ModLootTableProvider extends LootTableProvider {
                     block, AndesiteCentrifugeBlock.PART, AndesiteCentrifugeBlock.Part.COGS));
             dropSelf(ModBlocks.CREATIVE_GAS_TANK.get());
             dropSelf(ModBlocks.REACTION_CHAMBER.get());
+            dropSelf(ModBlocks.TEST_HEATER.get());
             dropSelf(ModBlocks.CENTRIFUGE_BASE.get());
             dropSelf(ModBlocks.CENTRIFUGE_CYLINDER.get());
             dropSelf(ModBlocks.CENTRIFUGE_MANIFOLD.get());
@@ -59,6 +60,7 @@ public class ModLootTableProvider extends LootTableProvider {
                     ModBlocks.ANDESITE_CENTRIFUGE.get(),
                     ModBlocks.CREATIVE_GAS_TANK.get(),
                     ModBlocks.REACTION_CHAMBER.get(),
+                    ModBlocks.TEST_HEATER.get(),
                     ModBlocks.CENTRIFUGE_BASE.get(),
                     ModBlocks.CENTRIFUGE_CYLINDER.get(),
                     ModBlocks.CENTRIFUGE_MANIFOLD.get()

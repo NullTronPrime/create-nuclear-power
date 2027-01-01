@@ -11,6 +11,7 @@ import com.nulltronprime.createnuclearpower.block.AndesiteCentrifugeBlock;
 import com.nulltronprime.createnuclearpower.block.GasTankBlock;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlock;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlock;
+import com.nulltronprime.createnuclearpower.block.TestHeaterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -110,6 +111,16 @@ public class ModBlocks {
                             .strength(5.0f, 6.0f)
                             .sound(SoundType.METAL)
                             .noOcclusion()
+            )
+    );
+
+    public static final DeferredBlock<TestHeaterBlock> TEST_HEATER = BLOCKS.register(
+            "test_heater",
+            () -> new TestHeaterBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(2.0f, 6.0f)
+                            .sound(SoundType.METAL)
             )
     );
 

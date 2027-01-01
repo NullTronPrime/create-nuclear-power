@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Reactor builder</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:Arial,sans-serif;font-size:14px;margin:10px}
+h1{font-size:20px;margin:0 0 6px}h2{font-size:14px;margin:0 0 4px}
+fieldset{margin:8px 0;padding:4px 8px}label{margin-right:12px;white-space:nowrap}
+#work{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+table{border-collapse:collapse}td,th{border:1px solid #999;padding:2px 6px;text-align:left}
+.grid{user-select:none;touch-action:none}
+.grid td{width:32px;height:32px;padding:0;text-align:center;font-size:12px}
+#edit td{cursor:pointer}td.hot{outline:2px solid #000}
+.b3{background:#e3c26a}.b4{background:#d79a2b}.b5{background:#c26a12;color:#fff}.bC{background:#17191a;color:#fff}.bW{background:#3f86b8;color:#fff}.bG{background:#565c60;color:#fff}.bR{background:#c5ccca}.bS{background:#8d7f70;color:#fff}.be{background:#a8d890}
+.none{background-image:repeating-linear-gradient(45deg,transparent 0 5px,#c00 5px 7px)}#tools p{margin:4px 0}
+.key{border:1px solid #999;padding:0 4px}
+tr.now{background:#ddd}#msg{color:#c00}.old{opacity:.5}
+#graphs svg{display:block;border:1px solid #999;margin-bottom:6px}#runnote{margin-top:4px}
+@media(max-width:480px){.grid td{width:25px;height:25px;font-size:10px}}
+</style></head><body>
+<h1>Reactor builder</h1>
+<p>One block is a 20 cm cube.
+<label><input type="radio" name="mode" value="cold" checked> Simple: k only, hot and fresh</label>
+<label><input type="radio" name="mode" value="hot"> At power: heat, steam and xenon</label></p>
+<div><label>Width: <input id="sx" type="number" min="1" max="64" style="width:3.5em"></label><label>Depth: <input id="sy" type="number" min="1" max="64" style="width:3.5em"></label><label>Height: <input id="sz" type="number" min="1" max="64" style="width:3.5em"></label>
+<label>Tier: <select id="tier"><option>1</option><option>2</option><option>3</option></select></label>
+<label>Start from: <select id="preset"><option value="">Choose...</option><option value="core">Example core</option><option value="rods">Example core with control rods</option><option value="fill">All fuel</option><option value="empty">Empty</option></select></label>
+<label>Accuracy: <select id="m"><option value="1" selected>Normal</option><option value="2">Fine (slower)</option></select></label>
+<button id="undo">Undo</button> <button id="redo">Redo</button> <button id="copy">Copy layout</button> <button id="paste">Load layout</button></div>
+<fieldset id="run" hidden><legend>Core water (155 bar, boils at 345 &deg;C, goes round and is not used up)</legend>
+<label>Power per fuel block, average: <input id="mw" type="number" value="0.8" min="0" max="5" step="0.025" style="width:5em"> MW (the mod plans 0.075 in Tier 1, 0.15 in Tiers 2 and 3)</label>
+<label>Water per column: <input id="flow" type="number" value="70" min="0.1" max="1000" step="5" style="width:5em"> kg/s</label>
+<label>Water in at: <input id="tin" type="number" value="287" min="20" max="340" style="width:5em"> &deg;C</label>
+<label>Boron: <input id="ppm" type="number" value="1000" min="0" max="5000" step="50" style="width:5em"> ppm</label>
+<label><input type="checkbox" id="find"> Find the boron for k = 1</label>
+<label><input type="checkbox" id="xe" checked> Xenon settled</label></fieldset>
+<fieldset id="live" hidden><legend>Run</legend>
+<button id="go">Start</button> <button id="pause" disabled>Pause</button>
+<label>Speed: <select id="speed"><option value="1">Real time</option><option value="10">10 x</option><option value="60">1 minute per second</option><option value="600">10 minutes per second</option></select></label>
+<label>Rods in: <input id="rod" type="range" min="0" max="100" value="50"> <output id="rodnow">50%</output></label>
+<label>Boron: <input id="bor" type="number" min="0" max="5000" step="10" style="width:5em" disabled> ppm <output id="bornow"></output></label>
+<span id="clock"></span><br>
+<label>Core pumps: <input id="pumps" type="range" min="0" max="120" value="100" disabled> <output id="pumpsnow">100%</output></label>
+<label>Turbine valve: <input id="valve" type="range" min="0" max="120" value="100" disabled> <output id="valvenow">100%</output></label>
+<label><input type="checkbox" id="feed" checked disabled> Feed pump on</label>
+<label>Steam turned back into water and reused: <input id="back" type="number" value="50" min="0" max="100" style="width:4em" disabled> % <output id="backnow"></output></label>
+<div id="runnote"></div></fieldset>
+<fieldset><legend>Block to place</legend><div id="tools"></div></fieldset>
+<div><label><input type="checkbox" id="col"> Whole height</label><label><input type="checkbox" id="sym"> Place 4 at once</label></div>
+<p id="msg" role="alert"></p>
+<div id="work">
+<div><h2 id="et"></h2><table id="edit" class="grid"></table><p>Click or drag to place. Right-click removes. Nothing is added around what you draw.</p></div>
+<div><h2 id="ht"></h2><p id="showp" hidden><label>Show: <select id="show"><option value="power">Power</option><option value="fuel">Fuel centre, &deg;C</option><option value="water">Water, &deg;C</option><option value="steam">Boiling in the core, % of mass</option></select></label></p><table id="heat" class="grid"></table><p><span id="note">1.00 = average fuel block.</span> Darker is higher.<br>The highest block has a thick border.</p></div>
+<div id="plots" hidden><h2>Live</h2><div id="graphs"></div></div>
+<div><div id="side"><h2>Result</h2><table id="stats"></table><p id="verdict" role="status"></p></div>
+<h2>Layers</h2><table id="layers"></table></div>
+<div id="time" hidden><h2>Days and months</h2><p><button id="life">Use up the fuel</button> in steps of <input id="days" type="number" value="50" min="1" max="200" style="width:4em"> days<br><button id="stop">Shut down</button> and watch xenon</p><table id="rows"></table><p id="rowsnote"></p></div>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+const BLOCKS=[['3','3','Fuel rod, 3% pellet','calculated with OpenMC'],['4','4','Fuel rod, 4% pellet','calculated with OpenMC'],['5','5','Fuel rod, 5% pellet','calculated with OpenMC'],['C','C','Control rod','water when out'],['W','W','Water','calculated with OpenMC'],['G','G','Graphite','calculated with OpenMC'],['R','R','Reflector','beryllium, only works at the edge'],['S','S','Casing','steel'],
+ ['e','4.5','4.5% fuel','between 4 and 5%'],['.','','Empty','']];
+const MOD='345CWGRS';
+const LETTER=Object.fromEntries(BLOCKS.map(b=>[b[0],b[1]]));
+const NAME=Object.fromEntries(BLOCKS.map(b=>[b[0],b[2]]));
+const WIDTH={1:7,2:9,3:13};
+let s={nx:7,ny:7,nz:4,b:[]},z=1,tool='3',col=false,sym=false,res=null,boronPart=0,tier=1,past=[],future=[],drag=null,seq=0,timer,hot=false;
+const isFuel=v=>'345e'.includes(v),LIMIT={7:32,9:64,13:192};
+const at=(x,y,l)=>(l*s.ny+y)*s.nx+x;
+function preset(kind){const {nx,ny,nz}=s,cx=(nx-1)/2,cy=(ny-1)/2,far=i=>Math.hypot(i%nx-cx,Math.floor(i/nx)-cy),f=tier==1?'3':'4';
+ const rod=c=>kind=='rods'&&Math.round(c%nx-cx)%2==0&&Math.round(Math.floor(c/nx)-cy)%2==0;
+ const order=Array.from({length:nx*ny},(_,i)=>i).filter(c=>!rod(c)).sort((a,b)=>far(a)-far(b)).slice(0,Math.max(1,Math.floor((LIMIT[nx]||nx*ny*nz/6)/nz)));
+ const fuel=new Set(order),edge=far(order[order.length-1]||0);
+ s.b=Array.from({length:nx*ny*nz},(_,i)=>{const c=i%(nx*ny);
+  if(kind=='empty')return '.';if(kind=='fill')return f;return fuel.has(c)?f:rod(c)&&far(c)<edge?'C':'W';});}
+function snap(){return JSON.stringify([s.nx,s.ny,s.nz,s.b.join(''),'blocks',boronPart,tier]);}
+function sizes(){$('sx').value=s.nx;$('sy').value=s.ny;$('sz').value=s.nz;$('tier').value=tier;}
+function restore(t){let [a,b,c,d,kind,p,q]=JSON.parse(t);
+ if(kind===undefined&&typeof d=='string'&&!/[^0-6.]/.test(d))d=d.replace(/\d/g,v=>'e4bWC3a'[v]);else if(kind!=='mod'&&kind!=='blocks')throw 0;
+ if(kind!=='blocks'&&typeof d=='string')d=d.replace(/[ab]/g,'C');
+ if(![a,b,c].every(Number.isInteger)||!fits(a,b,c)||typeof d!='string'||d.length!=a*b*c||/[^345CWGRSe.]/.test(d))throw 0;
+ s={nx:a,ny:b,nz:c,b:[...d]};boronPart=p>=0&&p<=100?Math.round(p):0;tier=[1,2,3].includes(q)?q:Math.max(a,b)<=7?1:Math.max(a,b)<=9?2:3;z=Math.min(z,c-1);res=null;sizes();}
+const fits=(a,b,c)=>[a,b,c].every(v=>v>=1&&v<=64)&&a*b*c<=20000;
+function pack(){const o=[],nn=s.nx*s.ny;for(let l=0;l<s.nz;l++){const q=s.b.slice(l*nn,(l+1)*nn).join(''),p=o[o.length-1];p&&p[1]==q?p[0]++:o.push([1,q]);}
+ return `T${tier}:${boronPart}:`+o.map(p=>(p[0]>1?p[0]+'*':'')+p[1]).join('/');}
+function unpack(t){t=t.trim();let m=t.match(/^T([123]):([345CWGRS]+):(\d{1,3})$/);if(m)t=`T${m[1]}:${m[3]}:4*${m[2]}`;m=t.match(/^T([123]):(\d{1,3}):(.+)$/);if(!m)throw 0;
+ const n=[7,9,13][m[1]-1];let g='';for(const p of m[3].split('/')){const q=p.match(/^(?:(\d)\*)?([345CWGRS]+)$/);if(!q||q[2].length!=n*n)throw 0;g+=q[2].repeat(+(q[1]||1));}
+ restore(JSON.stringify([n,n,g.length/n/n,g,'blocks',Math.min(100,+m[2]),+m[1]]));return +m[1];}
+function keep(){past.push(snap());if(past.length>200)past.shift();future=[];}
+function changed(){halt();try{localStorage.setItem('reactor2',snap());}catch{}draw();clearTimeout(timer);timer=setTimeout(solve,120);}
+function place(x,y,v){const xs=sym?[[x,y],[s.nx-1-x,y],[x,s.ny-1-y],[s.nx-1-x,s.ny-1-y]]:[[x,y]];let hit=false;
+ for(const [a,b] of xs)for(let l=col?0:z;l<(col?s.nz:z+1);l++){const i=at(a,b,l);if(s.b[i]!=v){s.b[i]=v;hit=true;}}
+ if(hit)changed();}
+function heat(t){const p=[[255,255,255],[255,190,150],[230,100,50],[130,30,0]],u=Math.min(.9999,Math.max(0,t))*3,i=Math.floor(u),f=u-i;return p[i].map((c,j)=>Math.round(c+(p[i+1][j]-c)*f));}
+function draw(){
+ for(const b of ['col','sym'])$(b).checked={col,sym}[b];
+ document.querySelectorAll('#tools input').forEach(b=>b.checked=b.value==tool);
+ $('undo').disabled=!past.length;$('redo').disabled=!future.length;
+ $('et').textContent=`Blocks, layer ${z+1} of ${s.nz}`;
+ const what=hot?$('show').value:'power',vals=res&&res[what],dec={power:2,fuel:0,water:0,steam:1}[what];
+ const max=vals?Math.max(...vals):1,fuels=vals?vals.filter((_,i)=>isFuel(s.b[i])):[0],low=what=='power'||what=='steam'?0:Math.min(...fuels);
+ const title={power:'Power',fuel:'Fuel temperature',water:'Water temperature',steam:'Boiling in the core'}[what];$('ht').textContent=`${title}, layer ${z+1} of ${s.nz}`;$('note').textContent={power:'1.00 = average fuel block.',fuel:'Hottest point inside the pins.',water:'Average in the block.',steam:'Share of the water that has boiled.'}[what];
+ const idle=new Set(res?res.idle:[]);let e='',h='';
+ for(let y=0;y<s.ny;y++){e+='<tr>';h+='<tr>';for(let x=0;x<s.nx;x++){const i=at(x,y,z),v=s.b[i],p=vals?vals[i]:0,fuel=isFuel(v);
+  e+=`<td class="${v=='.'?'':'b'+v}${idle.has(i)?' none':''}" data-x="${x}" data-y="${y}" title="${NAME[v]}${idle.has(i)?' (counts as water here)':''}">${LETTER[v]}</td>`;
+  if(fuel&&res){const t=(p-low)/(max-low||1);h+=`<td class="${p==max&&max>0?'hot':''}" style="background:rgb(${heat(t)});color:${t>.6?'#fff':'#000'}" title="Column ${x+1}, row ${y+1}, layer ${z+1}: ${p.toFixed(dec+1)}">${p.toFixed(dec)}</td>`;}
+  else h+=`<td title="${NAME[v]}"></td>`;}}
+ $('edit').innerHTML=e;$('heat').innerHTML=h;
+ const lp=Array.from({length:s.nz},(_,l)=>{let a=0,n=0;for(let i=l*s.nx*s.ny;i<(l+1)*s.nx*s.ny;i++)if(isFuel(s.b[i])){n++;a+=res?res.power[i]:0;}return n?a/n:0;});
+ $('layers').innerHTML='<tr><th>Layer</th><th>Power</th></tr>'+lp.map((p,l)=>`<tr class="${l==z?'now':''}"><td><label><input type="radio" name="layer" value="${l}" ${l==z?'checked':''}> ${l+1}${l==s.nz-1?' (top)':l==0?' (bottom)':''}</label></td><td>${res?p.toFixed(2):'-'}</td></tr>`).reverse().join('');
+}
+const layout=m=>[s.nx,s.ny,s.nz,m,0,s.b.join('')];
+const cond=()=>[tier,...[$('mw').value,$('flow').value,$('tin').value,$('ppm').value,$('find').checked?1:0].map(v=>v===''?'?':v)];
+function share(r){back=r.returned;$('back').value=Math.round(back*100);$('backnow').textContent=`(Tier ${r.tier}: ${$('back').value}%)`;}
+let back=1,running=null,paused=false,hist=[];
+const hasRods=()=>s.b.includes('C');
+function locks(){const on=!!running;for(const i of ['mw','xe','find','life','stop','flow','tin'])$(i).disabled=on;for(const i of ['pumps','valve','feed','back'])$(i).disabled=!on;$('ppm').disabled=on||$('find').checked;
+ $('bor').disabled=!on;$('pause').disabled=!on;$('rod').disabled=!hasRods();$('go').textContent=on?'Stop':'Start';$('pause').textContent=paused?'Continue':'Pause';}
+function halt(){running=null;paused=false;locks();$('clock').textContent='';$('bornow').textContent='';
+ $('runnote').textContent=hasRods()?'Start uses the conditions above. Tick "Find the boron" to begin steady.':'There are no rods to move. Place a control rod block.';}
+function clock(t){const h=Math.floor(t/3600),m=Math.floor(t/60)%60;return `${h}:${String(m).padStart(2,'0')}:${String(Math.floor(t%60)).padStart(2,'0')}`;}
+function graph(name,key,unit,dec){const W=300,H=90,v=hist.map(q=>q[key]),lo=Math.min(...v),hi=Math.max(...v),pad=Math.max((hi-lo)*.1,Math.abs(hi)*1e-4,1e-6),a=lo-pad,b=hi+pad,t0=hist[0].t,t1=hist[hist.length-1].t||1;
+ const x=t=>(t-t0)/((t1-t0)||1)*W,y=q=>H-(q-a)/(b-a)*H,one=key=='k'&&a<1&&b>1?`<line x1="0" x2="${W}" y1="${y(1)}" y2="${y(1)}" stroke="#999" stroke-dasharray="4 3"/>`:'';
+ return `<div>${name}: <b>${v[v.length-1].toFixed(dec)}</b>${unit} <small>(shown: ${lo.toFixed(dec)} to ${hi.toFixed(dec)})</small></div><svg data-key="${key}" data-dec="${dec}" data-unit="${unit}" width="${W}" height="${H}" role="img" aria-label="${name} over time">${one}<polyline fill="none" stroke="#1f5fa8" stroke-width="2" points="${hist.map(q=>x(q.t).toFixed(1)+','+y(q[key]).toFixed(1)).join(' ')}"/><title></title></svg>`;}
+function live(r){res=r;hist.push({t:r.time,p:r.heat,f:Math.max(...r.fuel),k:r.k,b:r.pressure,s:r.su/1000});if(hist.length>400)hist=hist.filter((_,i)=>i%2==0||i==hist.length-1);
+ $('plots').hidden=false;$('graphs').innerHTML=graph('Heat','p',' MW',2)+graph('Hottest fuel','f',' °C',0)+graph('k','k','',5)+graph('Steam pressure','b',' bar',1)+graph('Net output','s',' thousand SU',1)+`<small>From ${clock(hist[0].t)} to ${clock(r.time)}. Point at a line to read it.</small>`;
+ $('clock').textContent='Time '+clock(r.time);$('rodnow').textContent=hasRods()?`${$('rod').value}% (now ${(r.rods*100).toFixed(0)}%)`:'none';$('bornow').textContent=`(now ${r.boron.toFixed(0)})`;$('pumpsnow').textContent=`${$('pumps').value}% (flow ${(r.flow*100).toFixed(0)}%)`;$('valvenow').textContent=$('valve').value+'%';
+ const rho=(r.k-1)/r.k*1e5,max=Math.max(...r.power),n=v=>v.toLocaleString('en',{maximumFractionDigits:v<10?3:1});
+ $('stats').innerHTML=[['k',`<b>${r.k.toFixed(5)}</b>`],['Reactivity',(rho>0?'+':'')+rho.toFixed(0)+' pcm'],['Power of the fissions',n(r.mw)+' MW'],['Heat to the water',n(r.heat)+' MW'],['Hottest fuel',Math.max(...r.fuel)+' &deg;C'],['Core water in',r.inlet.toFixed(1)+' &deg;C'],['Hottest water out',r.outlet.toFixed(1)+' &deg;C'],['Steam pressure',r.pressure.toFixed(1)+' bar'],['Steam to the turbine',n(r.steamMade)+' kg/s'],['Water in the boiler',(r.level*100).toFixed(0)+'% of normal'],['Fresh water used',n(r.waterMb)+' mB/tick'],[`Net output, Tier ${r.tier}`,r.su.toLocaleString('en')+' SU'],['Hottest block',max.toFixed(2)+' x average']].map(q=>`<tr><td>${q[0]}</td><td>${q[1]}</td></tr>`).join('');
+ $('verdict').textContent=Math.abs(rho)<3?'Steady.':rho>0?'Power is rising.':'Power is falling.';
+ const w=[];if(!r.enclosed)w.push('Not enclosed by casing.');if(r.melted)w.push('The fuel has melted. The run is over.');if(r.relief>0)w.push('Steam pressure is too high: relief valves are letting steam out.');if(r.level<.35)w.push('The boiler is running dry and cools the core less.');if(r.flow<.2)w.push('Core water only moves slowly.');if(r.boiling)w.push('Water boils in the core.');if(r.dry)w.push(r.dry+' blocks have boiled dry.');if(r.outside)w.push(r.outside+' fuel blocks are outside the fuel data, so k is less certain.');
+ $('msg').textContent=w.join(' ');draw();}
+async function ask(path,parts){const r=await fetch(path,{method:'POST',body:parts.join(' ')});const t=await r.text();if(!r.ok)throw Error(t);return JSON.parse(t);}
+async function loop(id){let last=performance.now(),behind=false;
+ while(running==id){await new Promise(r=>setTimeout(r,200));const now=performance.now(),gone=Math.min(1,(now-last)/1000);last=now;if(running!=id||paused)continue;
+  const want=gone*$('speed').value;let r;
+  try{r=await ask('/step',[id,want.toFixed(3),$('rod').value/100,$('bor').value||0,$('pumps').value/100,$('valve').value/100,$('feed').checked?1:0,back]);}
+  catch(e){if(running!=id)return;halt();$('msg').textContent=e instanceof TypeError?'The solver is not running.':e.message;return;}
+  if(running!=id)return;live(r);$('runnote').textContent=r.passed<want*.8&&!r.melted?'This computer cannot keep up, so time passes slower than chosen.':'';
+  if(r.melted){running=null;locks();return;}}}
+$('go').onclick=async()=>{if(running){halt();return;}const me=++seq;clearTimeout(timer);$('go').disabled=true;$('msg').textContent='';$('side').classList.remove('old');$('heat').classList.remove('old');$('rows').innerHTML='';$('rowsnote').textContent='';
+ try{const r=await ask('/run',[...layout(Math.min(2,$('m').value)),...cond(),$('xe').checked?1:0,$('rod').value/100]);if(me!=seq)return;hist=[];share(r);$('pumps').value=$('valve').value=100;$('feed').checked=true;$('bor').value=Math.round(r.boron*10)/10;running=r.id;paused=false;$('runnote').textContent='';live(r);
+  if($('find').checked&&r.k<.9999)$('runnote').textContent='This core cannot reach k = 1 even without boron, so it dies out.';loop(r.id);}
+ catch(e){$('msg').textContent=e instanceof TypeError?'The solver is not running.':e.message;}
+ finally{$('go').disabled=false;locks();}};
+$('pause').onclick=()=>{paused=!paused;locks();};
+$('rod').oninput=()=>{$('rodnow').textContent=$('rod').value+'%';};
+$('back').oninput=()=>{const v=$('back').valueAsNumber;if(v>=0&&v<=100)back=v/100;};
+for(const i of ['pumps','valve'])$(i).oninput=()=>{$(i+'now').textContent=$(i).value+'%';};
+$('graphs').onpointermove=e=>{const g=e.target.closest('svg');if(!g||!hist.length)return;const f=e.offsetX/300,t=hist[0].t+f*(hist[hist.length-1].t-hist[0].t),q=hist.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a);g.querySelector('title').textContent=clock(q.t)+': '+q[g.dataset.key].toFixed(g.dataset.dec)+g.dataset.unit;};
+async function solve(){$('rows').innerHTML='';$('rowsnote').textContent='';const me=++seq;$('side').classList.add('old');$('heat').classList.add('old');
+ let r,text;try{r=await fetch(hot?'/heat':'/solve',{method:'POST',body:[...layout($('m').value),...(hot?[...cond(),$('xe').checked?1:0]:[])].join(' ')});text=await r.text();}
+ catch{r=null;text='The solver is not running. Start it again with gradlew reactorBuilder.';}
+ if(me!=seq)return;$('side').classList.remove('old');$('heat').classList.remove('old');
+ if(!r||!r.ok){res=null;$('msg').textContent=text;$('verdict').textContent='';$('stats').innerHTML='';draw();return;}
+ res=JSON.parse(text);$('msg').textContent='';
+ const rho=(res.k-1)/res.k*1e5;
+ $('verdict').textContent=Math.abs(rho)<50?'Almost exactly steady.':rho>0?'Above 1: power grows until rods or heat stop it.':'Below 1: the reaction dies out.';
+ const max=Math.max(...res.power),i=res.power.indexOf(max),f=s.b.filter(v=>isFuel(v)).length;
+ const limit=s.nx==s.ny&&LIMIT[s.nx];
+ const rows=[['k',`<b>${res.k.toFixed(5)}</b>`],['Reactivity',(rho>0?'+':'')+rho.toFixed(0)+' pcm'],['Hottest block',max.toFixed(2)+' x average'],['Where',`column ${i%s.nx+1}, row ${Math.floor(i/s.nx)%s.ny+1}, layer ${Math.floor(i/s.nx/s.ny)+1}`],['Fuel blocks',f+(limit?` (planned limit ${limit})`:'')],['Solve time',res.ms<1000?res.ms.toFixed(0)+' ms':(res.ms/1000).toFixed(1)+' s'],['Cells',res.cells.toLocaleString('en')]];
+ if(hot){share(res);rows.splice(2,0,['Boron',res.boron.toFixed(0)+' ppm'],['Power',res.mw.toFixed(1)+' MW'],['Hottest fuel',Math.max(...res.fuel)+' &deg;C'],['Hottest water out',res.outlet.toFixed(0)+' &deg;C'],['Steam made',res.steamMade.toFixed(1)+' litres of water/s'],['Fresh water used',res.waterMb.toLocaleString('en')+' mB/tick'],[`Net output, Tier ${res.tier}`,res.su.toLocaleString('en')+' SU']);
+  const w=[];if(Math.max(...res.fuel)>2840)w.push('Fuel melts (above about 2,840 °C).');if(!res.hotEnough)w.push('Core water comes back below 286 °C: too cold to make 70 bar steam.');if(res.coreSteam>0)w.push('Water boils in the core. Raise the flow or lower the power.');if(res.dry)w.push(res.dry+' blocks have boiled dry.');if(res.outside)w.push(res.outside+' fuel blocks are outside the fuel data, so k is less certain.');$('msg').textContent=w.join(' ');
+  if($('find').checked&&res.k<.9999)$('verdict').textContent='Cannot reach 1, even without boron.';}
+ $('stats').innerHTML=rows.map(q=>`<tr><td>${q[0]}</td><td>${q[1]}</td></tr>`).join('');draw();
+ if(!res.enclosed)$('msg').textContent=('Not enclosed: casing is missing on at least one side, so this could not run in the game. '+$('msg').textContent).trim();
+ if(!res.nodal)$('msg').textContent=($('msg').textContent+' The accurate method did not settle on this layout, so these numbers are rougher.').trim();}
+function tools(){const one=b=>{const n=b[3];return `<label><input type="radio" name="tool" value="${b[0]}" ${b[0]==tool?'checked':''}> ${b[1]?`<span class="key b${b[0]}">${b[1]}</span> `:''}${b[2]}${n?` (${n})`:''}</label>`;};
+ $('tools').innerHTML=`<p>In the mod: ${BLOCKS.filter(b=>MOD.includes(b[0])).map(one).join(' ')}</p><p>Only here: ${BLOCKS.filter(b=>!MOD.includes(b[0])).map(one).join(' ')}</p><p>Red stripes: this reflector does not touch the casing or the outside, so it counts as water. Every fuel block stands for about 252 thin pins in water. Control rods are fully in${hot?', except in a run, where the slider moves them':''}. They only act in their own block.</p>`;}
+tools();
+document.querySelectorAll('[name=mode]').forEach(r=>{r.checked=r.value=='cold';r.onchange=()=>{hot=r.value=='hot';halt();for(const i of ['run','showp','time','live'])$(i).hidden=!hot;$('plots').hidden=!hot||!hist.length;res=null;tools();draw();solve();};});
+for(const i of ['mw','flow','tin','ppm','find','xe'])$(i).onchange=()=>{if(running)return;$('ppm').disabled=$('find').checked;solve();};
+$('ppm').disabled=$('find').checked;$('show').onchange=draw;
+async function run(path,extra,head,row,note){const me=seq;$('rows').innerHTML='';$('rowsnote').textContent='Working...';$('life').disabled=$('stop').disabled=true;
+ let ok=false,text;try{const r=await fetch(path,{method:'POST',body:[...layout(Math.min(2,$('m').value)),...cond(),...extra].join(' ')});ok=r.ok;text=await r.text();}catch{text='The solver is not running.';}
+ $('life').disabled=$('stop').disabled=false;if(me!=seq)return;
+ if(!ok){$('rowsnote').textContent=text;return;}
+ const d=JSON.parse(text);$('rows').innerHTML='<tr>'+head.map(h=>`<th>${h}</th>`).join('')+'</tr>'+d.map(q=>'<tr>'+row(q).map(c=>`<td>${c}</td>`).join('')+'</tr>').join('');$('rowsnote').textContent=note(d);}
+$('life').onclick=()=>run('/life',[$('days').value],['Day','Used, MWd/kg','Boron, ppm','k','Peak'],q=>[q[0],q[1].toFixed(1),q[2],q[3].toFixed(4),q[4].toFixed(2)],d=>{const e=d[d.length-1],b=d[d.length-2],bad=d.find(q=>q[5]);
+ return (e[3]>=.9999?'Still running at the end of the table.':b?`Fuel is used up between day ${b[0]} and ${e[0]}.`:'Cannot run at this power, even without boron.')+(bad?` From day ${bad[0]}, some blocks are outside the fuel data.`:'');});
+$('stop').onclick=()=>run('/stop',[],['Hours after','k'],q=>[q[0],q[1].toFixed(4)],d=>{const l=d.reduce((a,q)=>q[1]<a[1]?q:a);return `k is lowest about ${l[0]} hours after stopping. Boron stays the same.`;});
+$('tools').onchange=e=>{tool=e.target.value;};
+function resize(a,b,c){keep();const o=s,dx=Math.floor((a-o.nx)/2),dy=Math.floor((b-o.ny)/2);
+ s={nx:a,ny:b,nz:c,b:Array.from({length:a*b*c},(_,i)=>{const x=i%a-dx,y=Math.floor(i/a)%b-dy,l=Math.floor(i/a/b);
+  return x>=0&&y>=0&&x<o.nx&&y<o.ny&&l<o.nz?o.b[(l*o.ny+y)*o.nx+x]:'.';})};z=Math.min(z,c-1);res=null;sizes();changed();}
+for(const i of ['sx','sy','sz'])$(i).onchange=()=>{const v=['sx','sy','sz'].map(j=>Math.round($(j).valueAsNumber));if(!fits(...v)){sizes();$('msg').textContent='Each side must be 1 to 64, and at most 20,000 blocks in total.';return;}resize(...v);};
+$('tier').onchange=e=>{keep();tier=+e.target.value;changed();};
+$('preset').onchange=e=>{if(!e.target.value)return;keep();preset(e.target.value);e.target.value='';changed();};
+$('col').onclick=()=>{col=!col;draw();};$('sym').onclick=()=>{sym=!sym;draw();};$('m').onchange=()=>{halt();solve();};
+$('layers').onchange=e=>{z=+e.target.value;draw();document.querySelector('#layers :checked').focus();};
+function cell(e){return document.elementFromPoint(e.clientX,e.clientY)?.closest('#edit td');}
+$('edit').onpointerdown=e=>{const c=cell(e);if(!c)return;e.preventDefault();keep();drag=e.button==2?'.':tool;place(+c.dataset.x,+c.dataset.y,drag);};
+onpointermove=e=>{if(drag===null)return;const c=cell(e);if(c)place(+c.dataset.x,+c.dataset.y,drag);};
+onpointerup=onpointercancel=()=>drag=null;$('edit').oncontextmenu=e=>e.preventDefault();
+function step(from,to){if(!from.length)return;to.push(snap());restore(from.pop());changed();}
+$('undo').onclick=()=>step(past,future);$('redo').onclick=()=>step(future,past);
+onkeydown=e=>{if(e.ctrlKey&&e.key=='z'){e.preventDefault();step(past,future);}if(e.ctrlKey&&e.key=='y'){e.preventDefault();step(future,past);}};
+const code=()=>WIDTH[tier]==s.nx&&s.nx==s.ny&&s.nz<=9&&s.b.every(v=>MOD.includes(v))?pack():snap();
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(code());$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy layout',1500);}catch{prompt('Copy this layout:',code());}};
+$('paste').onclick=()=>{const t=prompt('Paste a layout:');if(t)take(t);};
+function take(t){const before=snap();try{if(t.trim()[0]=='T'){const tier=unpack(t);$('mw').value=tier==1?.075:.15;if(tier==1)$('ppm').value=0;}else restore(t);past.push(before);future=[];changed();}catch{$('msg').textContent='That is not a layout from this page. Check that all of it was pasted.';}}
+preset('empty');try{const t=localStorage.getItem('reactor2')||localStorage.getItem('reactor');if(t)restore(t);}catch{}
+sizes();changed();
+</script></body></html>

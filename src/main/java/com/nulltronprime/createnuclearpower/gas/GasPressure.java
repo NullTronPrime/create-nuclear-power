@@ -13,6 +13,8 @@ import java.util.Map;
 
 public final class GasPressure {
 
+    public static final int VOLUME_PER_BLOCK_DM3 = 50;
+
     private static final Map<String, Double> ATOMIC_MASSES = Map.ofEntries(
             Map.entry("H", 1.008),
             Map.entry("He", 4.002602),
@@ -38,8 +40,6 @@ public final class GasPressure {
             Map.entry(id("uranium_hexafluoride_gas"), "UF6")
     );
 
-    private static final double GAS_CONSTANT = 8.314462618;
-
     private GasPressure() {
     }
 
@@ -54,22 +54,6 @@ public final class GasPressure {
     public static double getMolarMass(Fluid fluid) {
         String formula = FORMULAS.get(BuiltInRegistries.FLUID.getKey(fluid));
         return formula == null ? molarMass("N2") : molarMass(formula);
-    }
-
-    public static double getMolarHeatCapacity(FluidStack stack) {
-        return stack.isEmpty() ? 0 : getMolarHeatCapacity(stack.getFluid());
-    }
-
-    public static double getMolarHeatCapacity(Fluid fluid) {
-        String formula = FORMULAS.get(BuiltInRegistries.FLUID.getKey(fluid));
-        if (formula == null)
-            return 2.5 * GAS_CONSTANT;
-        int atoms = atomCount(formula);
-        if (atoms <= 1)
-            return 1.5 * GAS_CONSTANT;
-        if (atoms == 2)
-            return 2.5 * GAS_CONSTANT;
-        return 3.0 * GAS_CONSTANT;
     }
 
     public static String formatPressureKpa(double pressureKpa) {
@@ -108,27 +92,6 @@ public final class GasPressure {
                 count = 1;
 
             total += atomicMass * count;
-        }
-        return total;
-    }
-
-    private static int atomCount(String formula) {
-        int total = 0;
-        int index = 0;
-        while (index < formula.length()) {
-            char first = formula.charAt(index);
-            if (!Character.isUpperCase(first))
-                throw new IllegalArgumentException("Invalid formula: " + formula);
-
-            index++;
-            while (index < formula.length() && Character.isLowerCase(formula.charAt(index)))
-                index++;
-            int count = 0;
-            while (index < formula.length() && Character.isDigit(formula.charAt(index))) {
-                count = count * 10 + Character.digit(formula.charAt(index), 10);
-                index++;
-            }
-            total += count == 0 ? 1 : count;
         }
         return total;
     }

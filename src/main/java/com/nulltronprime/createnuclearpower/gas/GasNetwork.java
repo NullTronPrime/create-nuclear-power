@@ -11,6 +11,7 @@ import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
 import com.simibubi.create.content.fluids.pipes.FluidPipeBlock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -21,11 +22,13 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 public final class GasNetwork {
 
@@ -35,6 +38,7 @@ public final class GasNetwork {
     public static final float PUMP_DM3_PER_RPM_PER_INTERVAL = 0.1f;
     public static final float PUMP_HEAD_KPA_PER_RPM = 0.1f;
     private static final float EPSILON = 1.0e-5f;
+    private static final Map<Level, Map<BlockPos, Network>> CACHE = new WeakHashMap<>();
 
     private GasNetwork() {
     }
@@ -42,10 +46,10 @@ public final class GasNetwork {
     public static void tickPipe(Level level, BlockPos start) {
         if (level == null || level.isClientSide)
             return;
-        Network network = scan(level, start);
-        if (network == null || !start.equals(network.leader()))
+        Network network = networkAt(level, start);
+        if (network == null || !start.equals(network.leader))
             return;
-        equalize(network.endpoints());
+        equalize(network.endpoints(level));
     }
 
     public static void tickPump(Level level, GasPumpBlockEntity pump) {
@@ -111,8 +115,7 @@ public final class GasNetwork {
         float sourceVolume = Math.max(1.0e-6f, source.volume());
         float targetVolume = Math.max(1.0e-6f, target.volume());
         List<FluidStack> gases = new ArrayList<>(source.gases());
-        gases.sort(Comparator.comparingDouble(
-                (FluidStack stack) -> GasThermal.effectiveAmountMb(stack)).reversed());
+        gases.sort(Comparator.<FluidStack>comparingDouble(GasThermal::effectiveAmountMb).reversed());
 
         float sourcePressure = source.pressure();
         float targetPressure = target.pressure();
@@ -125,18 +128,11 @@ public final class GasNetwork {
                 continue;
             double sourceEffective = GasThermal.effectiveAmountMb(gas);
             double targetEffective = effectiveAmountOf(target, gas);
-            double sourcePartial = sourceEffective / (double) sourceVolume;
-            double targetPartial = targetEffective / (double) targetVolume;
-            if (sourcePartial <= targetPartial + 1.0e-9)
+            if (sourceEffective / sourceVolume <= targetEffective / targetVolume + 1.0e-9)
                 continue;
-            double equilibriumEffective = (sourceEffective * (double) targetVolume
-                    - targetEffective * (double) sourceVolume)
-                    / (sourceVolume + targetVolume);
-            if (equilibriumEffective <= 0.0)
-                continue;
-            double equilibriumAmount = equilibriumEffective * GasThermal.AMBIENT_TEMPERATURE_K
-                    / GasThermal.getTemperatureK(gas);
-            int amount = (int) Math.min(Math.min(Math.floor(equilibriumAmount), budget), gas.getAmount());
+            double equilibrium = (sourceEffective * targetVolume - targetEffective * sourceVolume)
+                    / ((double) sourceVolume + targetVolume) / GasThermal.expansion(gas) + 1.0e-6;
+            int amount = (int) Math.min(Math.min(equilibrium, budget), gas.getAmount());
             if (amount <= 0)
                 continue;
             FluidStack request = gas.copy();
@@ -159,8 +155,7 @@ public final class GasNetwork {
         if (maxMb <= 0)
             return 0;
         List<FluidStack> gases = new ArrayList<>(source.gases());
-        gases.sort(Comparator.comparingDouble(
-                (FluidStack stack) -> GasThermal.effectiveAmountMb(stack)).reversed());
+        gases.sort(Comparator.<FluidStack>comparingDouble(GasThermal::effectiveAmountMb).reversed());
         int budget = maxMb;
         int total = 0;
         for (FluidStack gas : gases) {
@@ -201,44 +196,73 @@ public final class GasNetwork {
         return (int) Math.min(Integer.MAX_VALUE, Math.max(1L, Math.round(dm3 * 1000.0)));
     }
 
+    public static void invalidate(Level level, BlockPos pos) {
+        if (level == null || level.isClientSide)
+            return;
+        Map<BlockPos, Network> networks = CACHE.get(level);
+        if (networks == null)
+            return;
+        forget(networks, networks.get(pos));
+        for (Direction direction : Direction.values())
+            forget(networks, networks.get(pos.relative(direction)));
+    }
+
+    private static void forget(Map<BlockPos, Network> networks, Network network) {
+        if (network == null)
+            return;
+        for (BlockPos pipe : network.pipes)
+            networks.remove(pipe, network);
+    }
+
+    private static Network networkAt(Level level, BlockPos start) {
+        Map<BlockPos, Network> networks = CACHE.computeIfAbsent(level, key -> new HashMap<>());
+        Network cached = networks.get(start);
+        if (cached != null) {
+            if (cached.chunksUnchanged(level))
+                return cached;
+            forget(networks, cached);
+        }
+        Network scanned = scan(level, start.immutable());
+        if (scanned != null) {
+            for (BlockPos pipe : scanned.pipes)
+                networks.put(pipe, scanned);
+        }
+        return scanned;
+    }
+
     private static Network scan(Level level, BlockPos start) {
-        if (!(level.getBlockState(start).getBlock() instanceof GasPipeBlock))
+        if (!level.isLoaded(start) || !(level.getBlockState(start).getBlock() instanceof GasPipeBlock))
             return null;
-        Set<BlockPos> visitedPipes = new HashSet<>();
-        Set<BlockPos> visitedNeighbours = new HashSet<>();
-        Map<BlockPos, Endpoint> endpoints = new LinkedHashMap<>();
+        Set<BlockPos> pipes = new HashSet<>();
+        List<Port> ports = new ArrayList<>();
+        Map<ChunkPos, Boolean> chunks = new HashMap<>();
         Deque<BlockPos> frontier = new ArrayDeque<>();
+        pipes.add(start);
         frontier.add(start);
-        BlockPos leader = null;
+        chunks.put(new ChunkPos(start), true);
+        BlockPos leader = start;
 
         while (!frontier.isEmpty()) {
             BlockPos pos = frontier.poll();
-            if (!visitedPipes.add(pos) || !level.isLoaded(pos))
-                continue;
             BlockState state = level.getBlockState(pos);
-            if (!(state.getBlock() instanceof GasPipeBlock))
-                continue;
-            if (leader == null || pos.asLong() < leader.asLong())
+            if (pos.asLong() < leader.asLong())
                 leader = pos;
             for (Direction direction : Direction.values()) {
                 if (!FluidPipeBlock.isOpenAt(state, direction))
                     continue;
                 BlockPos neighbour = pos.relative(direction);
-                if (!visitedNeighbours.add(neighbour) || !level.isLoaded(neighbour))
+                boolean loaded = level.isLoaded(neighbour);
+                chunks.put(new ChunkPos(neighbour), loaded);
+                if (!loaded)
                     continue;
                 BlockState neighbourState = level.getBlockState(neighbour);
-                if (neighbourState.getBlock() instanceof GasPipeBlock) {
+                if (!(neighbourState.getBlock() instanceof GasPipeBlock))
+                    ports.add(new Port(neighbour, direction.getOpposite()));
+                else if (FluidPipeBlock.isOpenAt(neighbourState, direction.getOpposite()) && pipes.add(neighbour))
                     frontier.add(neighbour);
-                    continue;
-                }
-                Endpoint endpoint = endpointAt(level.getBlockEntity(neighbour), direction.getOpposite());
-                if (endpoint != null)
-                    endpoints.putIfAbsent(endpoint.key(), endpoint);
             }
         }
-        if (leader == null)
-            return null;
-        return new Network(leader, new ArrayList<>(endpoints.values()));
+        return new Network(leader, pipes, ports, chunks, level.getGameTime());
     }
 
     private static List<Endpoint> endpointsAt(Level level, BlockPos neighbour, Direction faceTowardSource) {
@@ -246,8 +270,8 @@ public final class GasNetwork {
             return List.of();
         BlockState state = level.getBlockState(neighbour);
         if (state.getBlock() instanceof GasPipeBlock) {
-            Network network = scan(level, neighbour);
-            return network == null ? List.of() : network.endpoints();
+            Network network = networkAt(level, neighbour);
+            return network == null ? List.of() : network.endpoints(level);
         }
         Endpoint endpoint = endpointAt(level.getBlockEntity(neighbour), faceTowardSource);
         return endpoint == null ? List.of() : List.of(endpoint);
@@ -281,7 +305,47 @@ public final class GasNetwork {
         return ModFluidTags.isGas(stack);
     }
 
-    private record Network(BlockPos leader, List<Endpoint> endpoints) {
+    private record Port(BlockPos pos, Direction face) {
+    }
+
+    private static final class Network {
+
+        private final BlockPos leader;
+        private final Set<BlockPos> pipes;
+        private final List<Port> ports;
+        private final Map<ChunkPos, Boolean> chunks;
+        private long checkedAt;
+
+        private Network(BlockPos leader, Set<BlockPos> pipes, List<Port> ports, Map<ChunkPos, Boolean> chunks,
+                        long checkedAt) {
+            this.leader = leader;
+            this.pipes = pipes;
+            this.ports = ports;
+            this.chunks = chunks;
+            this.checkedAt = checkedAt;
+        }
+
+        private boolean chunksUnchanged(Level level) {
+            long now = level.getGameTime();
+            if (checkedAt == now)
+                return true;
+            for (Map.Entry<ChunkPos, Boolean> chunk : chunks.entrySet()) {
+                if (level.hasChunk(chunk.getKey().x, chunk.getKey().z) != chunk.getValue())
+                    return false;
+            }
+            checkedAt = now;
+            return true;
+        }
+
+        private List<Endpoint> endpoints(Level level) {
+            Map<BlockPos, Endpoint> endpoints = new LinkedHashMap<>();
+            for (Port port : ports) {
+                Endpoint endpoint = endpointAt(level.getBlockEntity(port.pos()), port.face());
+                if (endpoint != null)
+                    endpoints.putIfAbsent(endpoint.key(), endpoint);
+            }
+            return new ArrayList<>(endpoints.values());
+        }
     }
 
     private enum Kind {
@@ -312,7 +376,8 @@ public final class GasNetwork {
 
         private float volume() {
             return switch (kind) {
-                case GAS_TANK, CREATIVE_TANK -> Math.max(1, ((GasTankBlockEntity) blockEntity).getTotalTankSize());
+                case GAS_TANK, CREATIVE_TANK -> Math.max(1, ((GasTankBlockEntity) blockEntity).getTotalTankSize())
+                        * (float) GasPressure.VOLUME_PER_BLOCK_DM3;
                 case CHAMBER -> Math.max(1L, ((ReactionChamberBlockEntity) blockEntity).getGasHeadspaceMb()) / 1000f;
                 case CENTRIFUGE -> Math.max(1, ((CentrifugeCylinderBlockEntity) blockEntity).getHeight());
             };

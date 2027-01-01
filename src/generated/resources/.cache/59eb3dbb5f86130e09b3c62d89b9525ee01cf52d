@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-25T18:27:26.4576876	Loot Tables
+// 1.21.1	2026-12-31T23:26:53.5177981	Loot Tables
 daa137d2d88e8cd19a9733e89fbd9cd7da69e702 data/create_nuclear_power/loot_table/blocks/andesite_centrifuge.json
 b2a3a221b1fe78020d4162f3968e42d7c70010a0 data/create_nuclear_power/loot_table/blocks/centrifuge_base.json
 b9f4464d716c4363e914cd6741aedc22bc4d4856 data/create_nuclear_power/loot_table/blocks/centrifuge_cylinder.json
@@ -10,3 +10,4 @@ b2f627af9c6b12ce3b95c8369098664d5798e70b data/create_nuclear_power/loot_table/bl
 6d58adaaa2bac26b9b1a8035bc32e5626c89e759 data/create_nuclear_power/loot_table/blocks/gas_pump.json
 6a6890b846962f82593df624ca6699b0ba68eaf9 data/create_nuclear_power/loot_table/blocks/gas_tank.json
 05f4e494e8f0092b420beb531272c715f58ff607 data/create_nuclear_power/loot_table/blocks/reaction_chamber.json
+6f23b56495e1fd5d16d4d00b3163d94a20f26281 data/create_nuclear_power/loot_table/blocks/test_heater.json

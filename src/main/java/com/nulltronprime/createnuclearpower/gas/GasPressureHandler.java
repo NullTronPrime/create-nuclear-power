@@ -13,18 +13,19 @@ public class GasPressureHandler {
 
     private static final int RUPTURE_INTERVAL = 20;
     private static final float RUPTURE_BASE_CHANCE = 0.05f;
+    public static final float MAX_RUPTURE_POWER = 25.0f;
 
     private final float maxPressure;
     private int gasAmountMb;
     private float currentPressure;
-    private float gasTemperatureK;
+    private double expansion = 1.0;
+    private int tankBlocks;
     private boolean holdingGas;
 
     public GasPressureHandler(float maxPressure) {
         this.maxPressure = maxPressure;
         this.gasAmountMb = 0;
         this.currentPressure = 0;
-        this.gasTemperatureK = (float) GasThermal.AMBIENT_TEMPERATURE_K;
         this.holdingGas = false;
     }
 
@@ -48,20 +49,19 @@ public class GasPressureHandler {
         return gasAmountMb;
     }
 
-    public float getGasTemperatureK() {
-        return gasTemperatureK;
-    }
-
     public void updateGasState(FluidStack fluid) {
-        boolean wasHolding = holdingGas;
         holdingGas = ModFluidTags.isGas(fluid);
+        expansion = GasThermal.expansion(fluid);
         if (!holdingGas) {
             gasAmountMb = 0;
             currentPressure = 0;
-            gasTemperatureK = (float) GasThermal.AMBIENT_TEMPERATURE_K;
-        } else {
-            gasTemperatureK = (float) GasThermal.getTemperatureK(fluid);
         }
+    }
+
+    public void setExpansion(double expansion) {
+        this.expansion = expansion;
+        if (tankBlocks > 0)
+            recalculatePressure(tankBlocks);
     }
 
     public void setGasAmount(int gasMb, int tankBlocks) {
@@ -80,11 +80,13 @@ public class GasPressureHandler {
     }
 
     private void recalculatePressure(int tankBlocks) {
+        this.tankBlocks = tankBlocks;
         if (tankBlocks <= 0) {
             currentPressure = 0;
             return;
         }
-        currentPressure = (float) GasThermal.pressureKpa(gasAmountMb, gasTemperatureK, 1000.0 * tankBlocks);
+        currentPressure = (float) (gasAmountMb * expansion
+                / (1000.0 * GasPressure.VOLUME_PER_BLOCK_DM3 * tankBlocks));
     }
 
     public boolean tickRupture(Level level, BlockPos controllerPos, int width, int height) {
@@ -104,13 +106,17 @@ public class GasPressureHandler {
         return false;
     }
 
+    public static float getRupturePower(int gasMb) {
+        return Math.min(MAX_RUPTURE_POWER, 1.0f + gasMb / 1000.0f / 1000.0f);
+    }
+
     private void rupture(Level level, BlockPos controllerPos, int width, int height) {
         int x = level.random.nextInt(width);
         int y = level.random.nextInt(height);
         int z = level.random.nextInt(width);
         BlockPos breakPos = controllerPos.offset(x, y, z);
 
-        float power = 1.0f + gasAmountMb / 1000.0f / 1000.0f;
+        float power = getRupturePower(gasAmountMb);
         int dm3AtRupture = getGasAmountDm3();
         level.explode(null, breakPos.getX() + 0.5, breakPos.getY() + 0.5, breakPos.getZ() + 0.5,
                 power, Level.ExplosionInteraction.BLOCK);
@@ -135,7 +141,6 @@ public class GasPressureHandler {
         CompoundTag tag = new CompoundTag();
         tag.putInt("GasAmountMb", gasAmountMb);
         tag.putFloat("Pressure", currentPressure);
-        tag.putFloat("GasTemperature", gasTemperatureK);
         tag.putBoolean("HoldingGas", holdingGas);
         return tag;
     }
@@ -146,9 +151,6 @@ public class GasPressureHandler {
         else if (tag.contains("GasAmount"))
             gasAmountMb = tag.getInt("GasAmount") * 1000;
         currentPressure = tag.getFloat("Pressure");
-        gasTemperatureK = tag.contains("GasTemperature")
-                ? (float) GasThermal.clampTemperature(tag.getFloat("GasTemperature"))
-                : (float) GasThermal.AMBIENT_TEMPERATURE_K;
         holdingGas = tag.getBoolean("HoldingGas");
     }
 }

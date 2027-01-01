@@ -3,9 +3,16 @@ package com.example.nuclearmod.solver;
 import java.util.Arrays;
 
 public final class DiffusionSolver {
+    private static final int MAX_INNER = 20_000;
+    private static final double INNER_SHARE = 0.02;
+    private static final int SLOW = 120;
 
-    private static final int MAX_INNER = 1000;
-    private static final double NEGLIGIBLE = 1.0e-13;
+    private static final double NEGLIGIBLE = 1e-3;
+
+    private static final int MAX_NODAL = 200;
+    private static final double WILD = 10;
+    private static final double LEAST_SHARE = 0.2;
+    private static final double NODAL_SLACK = 5;
 
     private DiffusionSolver() {
     }
@@ -14,220 +21,253 @@ public final class DiffusionSolver {
         return solve(model, SolverOptions.FAST, null);
     }
 
-    public static Solution solve(CoreModel model, SolverOptions options, Solution previous) {
-        if (model == null) {
-            throw new IllegalArgumentException("model must not be null");
-        }
-        if (options == null) {
-            options = SolverOptions.FAST;
-        }
-        boolean fastMethod = options.method() == SolverOptions.Method.FAST;
-
-        GroupMatrix fastGroup = new GroupMatrix(model, true, options.faceAveraging());
-        GroupMatrix slowGroup = new GroupMatrix(model, false, options.faceAveraging());
-        boolean nonsymmetric = fastGroup.hasDiscontinuityFactors()
-                || slowGroup.hasDiscontinuityFactors();
-        int size = fastGroup.size;
-
-        int[] fuelIndex = new int[model.cellCount()];
-        double[] nsf1 = new double[model.cellCount()];
-        double[] nsf2 = new double[model.cellCount()];
-        int fuelCount = 0;
-        double[] s12 = new double[size];
-        for (int z = 0; z < model.nz; z++) {
-            for (int y = 0; y < model.ny; y++) {
-                for (int x = 0; x < model.nx; x++) {
-                    Material material = model.material(x, y, z);
-                    if (material == null) {
-                        continue;
-                    }
-                    int q = fastGroup.at(x, y, z);
-                    s12[q] = material.s12();
-                    if (material.isFissile()) {
-                        fuelIndex[fuelCount] = q;
-                        nsf1[fuelCount] = material.nsf1();
-                        nsf2[fuelCount] = material.nsf2();
-                        fuelCount++;
-                    }
+    public static Solution solve(CoreModel model, SolverOptions options, Solution start) {
+        if (options.method() == SolverOptions.Method.NODAL) {
+            Solution s = null;
+            try {
+                s = nodal(model, options, start);
+                if (s == null && start != null) {
+                    s = nodal(model, options, null);
+                }
+            } catch (SolverException e) {
+                if (!hasFuel(model)) {
+                    throw e;
                 }
             }
+            return s != null ? s : solve(model, new SolverOptions(SolverOptions.Method.FAST, options.kTolerance(),
+                    options.sourceTolerance(), options.maxOuter()), start);
         }
-        if (fuelCount == 0) {
-            throw new SolverException("There is no fuel in this layout");
-        }
-        fuelIndex = Arrays.copyOf(fuelIndex, fuelCount);
-        nsf1 = Arrays.copyOf(nsf1, fuelCount);
-        nsf2 = Arrays.copyOf(nsf2, fuelCount);
-
-        double[] flux1 = new double[size];
-        double[] flux2 = new double[size];
-        double k = 1.0;
-        if (previous != null) {
-            previous.copyFluxInto(model, flux1, flux2);
-            k = previous.k();
-        } else {
-            for (int z = 0; z < model.nz; z++) {
-                for (int y = 0; y < model.ny; y++) {
-                    for (int x = 0; x < model.nx; x++) {
-                        if (model.material(x, y, z) != null) {
-                            int q = fastGroup.at(x, y, z);
-                            flux1[q] = 1.0;
-                            flux2[q] = 1.0;
-                        }
-                    }
-                }
-            }
-        }
-
-        double[] source = new double[fuelCount];
-        double[] produced = new double[fuelCount];
-        double[] nextSource = new double[fuelCount];
-        double[] rhs = new double[size];
-        double[][] scratch = new double[5][size];
-
-        production(flux1, flux2, fuelIndex, nsf1, nsf2, source);
-        double initialAverage = total(source) / fuelCount;
-        if (!Double.isFinite(initialAverage)) {
-            throw new SolverException("The starting flux makes no fission");
-        }
-        if (initialAverage <= 0.0) {
-
-            Arrays.fill(source, 1.0);
-            initialAverage = 1.0;
-        }
-        scale(source, 1.0 / initialAverage);
-        scale(flux1, 1.0 / initialAverage);
-        scale(flux2, 1.0 / initialAverage);
-
-        double residual = 1.0;
-        int outerSteps = 0;
-        int innerSteps = 0;
-        SourceSubspace accelerator = fastMethod ? new SourceSubspace() : null;
-
-        for (int outer = 1; outer <= options.maxOuter(); outer++) {
-            outerSteps = outer;
-            double innerTolerance = Math.max(NEGLIGIBLE,
-                    Math.min(0.01, (outer < 120 ? 0.02 : 0.001) * residual));
-
-            Arrays.fill(rhs, 0.0);
-            for (int i = 0; i < fuelCount; i++) {
-                rhs[fuelIndex[i]] = source[i];
-            }
-            innerSteps += nonsymmetric
-                    ? fastGroup.solveBicgstab(rhs, flux1, innerTolerance, MAX_INNER)
-                    : fastGroup.solveCg(rhs, flux1, innerTolerance, MAX_INNER, scratch);
-
-            Arrays.fill(rhs, 0.0);
-            for (int q = 0; q < size; q++) {
-                if (s12[q] != 0.0) {
-                    rhs[q] = s12[q] * flux1[q];
-                }
-            }
-            innerSteps += nonsymmetric
-                    ? slowGroup.solveBicgstab(rhs, flux2, innerTolerance, MAX_INNER)
-                    : slowGroup.solveCg(rhs, flux2, innerTolerance, MAX_INNER, scratch);
-
-            production(flux1, flux2, fuelIndex, nsf1, nsf2, produced);
-            double producedTotal = total(produced);
-            double sourceTotal = total(source);
-            double newK = producedTotal / sourceTotal;
-            if (!Double.isFinite(newK) || newK <= 0.0) {
-                throw new SolverException("Outer iteration " + outer
-                        + " produced an invalid k: " + newK);
-            }
-            double average = producedTotal / fuelCount;
-            if (!Double.isFinite(average) || average <= 0.0) {
-                throw new SolverException("Outer iteration " + outer
-                        + " produced an invalid fission source: " + average);
-            }
-            for (int i = 0; i < fuelCount; i++) {
-                produced[i] /= average;
-            }
-
-            double difference2 = 0.0;
-            double norm2 = 0.0;
-            boolean negative = false;
-            for (int i = 0; i < fuelCount; i++) {
-                double d = produced[i] - source[i];
-                difference2 += d * d;
-                norm2 += produced[i] * produced[i];
-                if (produced[i] < -0.001) {
-                    negative = true;
-                }
-            }
-            residual = Math.sqrt(difference2 / Math.max(norm2, 1.0e-300));
-            double dk = Math.abs(newK - k);
-            k = newK;
-
-            if (!Double.isFinite(residual)) {
-                throw new SolverException("Outer iteration " + outer
-                        + " produced a non-finite source residual");
-            }
-            if (!negative && dk < options.kTolerance() && residual < options.sourceTolerance()) {
-                return Solution.create(model, fastGroup, slowGroup, k,
-                        flux1, flux2, outerSteps, innerSteps);
-            }
-
-            if (accelerator != null) {
-                if (negative && residual < options.sourceTolerance()) {
-                    accelerator.forget();
-                    for (int i = 0; i < fuelCount; i++) {
-                        nextSource[i] = Math.abs(produced[i]);
-                    }
-                } else if (negative) {
-                    accelerator.forget();
-                    System.arraycopy(produced, 0, nextSource, 0, fuelCount);
-                } else {
-                    accelerator.improve(source, produced, nextSource);
-                }
-                double nextTotal = total(nextSource);
-                boolean usable = Double.isFinite(nextTotal) && nextTotal > 0.0;
-                if (usable) {
-                    for (int i = 0; i < fuelCount; i++) {
-                        if (!Double.isFinite(nextSource[i]) || nextSource[i] < -0.05) {
-                            usable = false;
-                            break;
-                        }
-                    }
-                }
-                if (usable) {
-                    scale(nextSource, fuelCount / nextTotal);
-                } else {
-                    accelerator.forget();
-                    System.arraycopy(produced, 0, nextSource, 0, fuelCount);
-                }
-            } else {
-                System.arraycopy(produced, 0, nextSource, 0, fuelCount);
-            }
-
-            double[] swap = source;
-            source = nextSource;
-            nextSource = swap;
-        }
-
-        throw new SolverException("Did not converge in " + options.maxOuter()
-                + " outer iterations (k=" + k + ", residual=" + residual + ")");
+        return solve(model, options, start, new GroupMatrix(model, true), new GroupMatrix(model, false));
     }
 
-    private static void production(double[] flux1, double[] flux2, int[] fuelIndex,
-                                   double[] nsf1, double[] nsf2, double[] out) {
-        for (int i = 0; i < fuelIndex.length; i++) {
-            int q = fuelIndex[i];
-            out[i] = nsf1[i] * flux1[q] + nsf2[i] * flux2[q];
+    private static Solution nodal(CoreModel model, SolverOptions options, Solution start) {
+        NodalMatrix m1 = new NodalMatrix(model, true);
+        NodalMatrix m2 = new NodalMatrix(model, false);
+        double[] flux1 = new double[m1.size];
+        double[] flux2 = new double[m1.size];
+        Solution last = start;
+        if (start != null) {
+            start.copyFluxInto(model, flux1, flux2);
+        }
+        if (start != null && start.isNodal()) {
+            m1.startFrom(start.nodal1());
+            m2.startFrom(start.nodal2());
+        }
+        NodalCurrents currents = new NodalCurrents(model, m1, m2);
+        double tolerance = start == null ? 1e-2 : Math.max(options.sourceTolerance(), 1e-3);
+        Mixer mixer = new Mixer();
+        int half = m1.faceCount();
+        double[] before = new double[half + m2.faceCount()];
+        double[] after = new double[before.length];
+        double[] weight = new double[before.length];
+        double[] next = new double[before.length];
+        double share = 1;
+        double best = 1;
+        double lastChange = 1;
+        boolean mixed = false;
+        int misses = 0;
+        int outer = 0;
+        int inner = 0;
+        for (int round = 1; round <= MAX_NODAL; round++) {
+            SolverOptions now = options.withTolerances(Math.max(options.kTolerance(), tolerance / 10), tolerance);
+            Solution s = solve(model, now, last, m1, m2);
+            outer += s.outerSteps();
+            inner += s.innerSteps();
+            double change = last == null ? 1
+                    : Math.max(s.sourceChange(last, NEGLIGIBLE), Math.abs(s.k() / last.k() - 1));
+            if (round > 1 && tolerance <= options.sourceTolerance() && change < NODAL_SLACK * options.sourceTolerance()
+                    && Math.abs(s.k() - last.k()) < NODAL_SLACK * options.kTolerance()) {
+                return s.afterSteps(outer, inner);
+            }
+            if (mixed && change > WILD * Math.max(best, 0.05)) {
+                mixer = ++misses < 2 ? new Mixer() : null;
+                for (int f = 0; f < next.length; f++) {
+                    next[f] = before[f] + 0.5 * (after[f] - before[f]);
+                }
+                m1.writeFaces(next, 0);
+                m2.writeFaces(next, half);
+                mixed = false;
+                continue;
+            }
+            boolean unchanged = change < tolerance / 100;
+            tolerance = Math.max(options.sourceTolerance(), Math.clamp(change / 10, tolerance / 10, tolerance));
+            last = s;
+            if (unchanged) {
+                continue;
+            }
+            if (mixer == null) {
+                share = change > 0.95 * lastChange ? Math.max(LEAST_SHARE, share * 0.7) : Math.min(1, share * 1.1);
+            }
+            lastChange = change;
+            best = Math.min(best, change);
+            s.copyFluxInto(model, flux1, flux2);
+            m1.readFaces(before, 0);
+            m2.readFaces(before, half);
+            currents.update(flux1, flux2, s.k());
+            m1.readFaces(after, 0);
+            m2.readFaces(after, half);
+            m1.weights(weight, 0, flux1);
+            m2.weights(weight, half, flux2);
+            mixed = mixer != null;
+            if (mixed) {
+                mixer.improve(before, after, next, weight);
+            } else {
+                for (int f = 0; f < next.length; f++) {
+                    next[f] = before[f] + share * (after[f] - before[f]);
+                }
+            }
+            m1.writeFaces(next, 0);
+            m2.writeFaces(next, half);
+        }
+        return null;
+    }
+
+    private static Solution solve(CoreModel model, SolverOptions options, Solution start,
+                                  GroupMatrix m1, GroupMatrix m2) {
+        boolean fastMethod = options.method() != SolverOptions.Method.PLAIN;
+        int size = m1.size;
+
+        int[] fissile = new int[model.cellCount()];
+        double[] nsf1 = new double[model.cellCount()];
+        double[] nsf2 = new double[model.cellCount()];
+        double[] s12 = new double[size];
+        double[] flux1 = new double[size];
+        double[] flux2 = new double[size];
+        int n = 0;
+        for (int k = 0; k < model.nz; k++) {
+            for (int j = 0; j < model.ny; j++) {
+                for (int i = 0; i < model.nx; i++) {
+                    Material m = model.material(i, j, k);
+                    if (m == null) {
+                        continue;
+                    }
+                    int c = m1.at(i, j, k);
+                    s12[c] = m.s12();
+                    flux1[c] = 1;
+                    flux2[c] = 1;
+                    if (m.isFissile()) {
+                        fissile[n] = c;
+                        nsf1[n] = m.nsf1();
+                        nsf2[n] = m.nsf2();
+                        n++;
+                    }
+                }
+            }
+        }
+        if (n == 0) {
+            throw new SolverException("There is no fuel in this layout");
+        }
+        fissile = Arrays.copyOf(fissile, n);
+        nsf1 = Arrays.copyOf(nsf1, n);
+        nsf2 = Arrays.copyOf(nsf2, n);
+
+        double k = 1;
+        if (start != null) {
+            start.copyFluxInto(model, flux1, flux2);
+            k = start.k();
+        }
+
+        double[] source = new double[n];
+        double[] produced = new double[n];
+        production(source, fissile, nsf1, nsf2, flux1, flux2);
+        double scale = n / total(source);
+        if (!Double.isFinite(scale)) {
+            throw new SolverException("The starting flux makes no fission");
+        }
+        scale(source, scale);
+        scale(flux1, scale * k);
+        scale(flux2, scale * k);
+
+        double[] rhs = new double[size];
+        double[][] work = new double[fastMethod ? 3 : 1][size];
+        SourceSubspace subspace = fastMethod ? new SourceSubspace() : null;
+        double overallChange = start != null && m1 instanceof NodalMatrix ? Math.min(1, 10 * options.sourceTolerance()) : 1;
+        int inner = 0;
+        for (int outer = 1; outer <= options.maxOuter(); outer++) {
+            double innerTolerance = Math.clamp((outer < SLOW ? INNER_SHARE : 0.05 * INNER_SHARE) * overallChange, 1e-13, 1e-2);
+            for (int f = 0; f < n; f++) {
+                rhs[fissile[f]] = source[f];
+            }
+            inner += solveGroup(m1, flux1, rhs, innerTolerance, work, fastMethod);
+            for (int c = 0; c < size; c++) {
+                rhs[c] = s12[c] * flux1[c];
+            }
+            inner += solveGroup(m2, flux2, rhs, innerTolerance, work, fastMethod);
+            Arrays.fill(rhs, 0);
+
+            production(produced, fissile, nsf1, nsf2, flux1, flux2);
+            double kNew = total(produced) / total(source);
+            scale(produced, 1 / kNew);
+            double change = 0;
+            double squares = 0;
+            boolean negative = false;
+            for (int f = 0; f < n; f++) {
+                double d = produced[f] - source[f];
+                change = Math.max(change, Math.abs(d) / Math.max(Math.abs(source[f]), NEGLIGIBLE));
+                squares += d * d;
+                negative |= produced[f] < -NEGLIGIBLE;
+            }
+            overallChange = Math.sqrt(squares / GroupMatrix.dot(source, source));
+            double kChange = Math.abs(kNew - k);
+            k = kNew;
+            if (!Double.isFinite(k) || !Double.isFinite(change)) {
+                throw new SolverException("The solution blew up at step " + outer);
+            }
+            if (!negative && kChange < options.kTolerance() && change < options.sourceTolerance()) {
+                Solution answer = Solution.create(model, m1, m2, k, flux1, flux2, outer, inner);
+                if (answer.residual() < options.sourceTolerance()) {
+                    return answer;
+                }
+            }
+            if (subspace == null) {
+                System.arraycopy(produced, 0, source, 0, n);
+            } else if (negative && change < options.sourceTolerance()) {
+                subspace.forget();
+                for (int f = 0; f < n; f++) {
+                    source[f] = Math.abs(produced[f]);
+                }
+                scale(source, n / total(source));
+            } else {
+                scale(produced, k);
+                subspace.improve(source, produced, source);
+            }
+        }
+        throw new SolverException("No answer after " + options.maxOuter() + " steps, k = " + k);
+    }
+
+    private static boolean hasFuel(CoreModel model) {
+        for (int p : model.cells) {
+            if (p >= 0 && model.palette[p].isFissile()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static int solveGroup(GroupMatrix matrix, double[] flux, double[] rhs, double tolerance,
+                                  double[][] work, boolean cg) {
+        return cg ? matrix.solveCg(flux, rhs, tolerance, MAX_INNER, work)
+                : matrix.solveSor(flux, rhs, tolerance, MAX_INNER, work[0]);
+    }
+
+    private static void production(double[] out, int[] cells, double[] nsf1, double[] nsf2,
+                                   double[] flux1, double[] flux2) {
+        for (int f = 0; f < out.length; f++) {
+            out[f] = nsf1[f] * flux1[cells[f]] + nsf2[f] * flux2[cells[f]];
         }
     }
 
     private static double total(double[] values) {
-        double sum = 0.0;
-        for (double value : values) {
-            sum += value;
+        double sum = 0;
+        for (double v : values) {
+            sum += v;
         }
         return sum;
     }
 
     private static void scale(double[] values, double factor) {
-        for (int i = 0; i < values.length; i++) {
-            values[i] *= factor;
+        for (int c = 0; c < values.length; c++) {
+            values[c] *= factor;
         }
     }
 }

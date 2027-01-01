@@ -1,5 +1,6 @@
 package com.nulltronprime.createnuclearpower.reaction;
 
+import com.nulltronprime.createnuclearpower.CNPConfig;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
 import net.neoforged.neoforge.fluids.FluidStack;
 
@@ -8,6 +9,7 @@ public final class ReactionKinetics {
     public static final double REFERENCE_TEMPERATURE_K = 298.15;
     public static final double REFERENCE_PRESSURE_KPA = 101.325;
     public static final double MAX_CONCENTRATION_FACTOR = 4.0;
+    public static final double MAX_TEMPERATURE_FACTOR = 64.0;
     public static final double DEFAULT_ACTIVATION_ENERGY_KJ = 50.0;
 
     private static final double GAS_CONSTANT = 8.314462618;
@@ -36,10 +38,11 @@ public final class ReactionKinetics {
 
     public static double temperatureFactor(ReactionChamberRecipe recipe, double temperatureK) {
         double temperature = Math.max(1.0, temperatureK);
-        double exponent = -recipe.getActivationEnergyKj() * 1000.0 / GAS_CONSTANT
+        double exponent = -recipe.getActivationEnergyKj() * CNPConfig.SERVER.activationEnergyScale.get()
+                * 1000.0 / GAS_CONSTANT
                 * (1.0 / temperature - 1.0 / REFERENCE_TEMPERATURE_K);
         exponent = Math.max(-MAX_EXPONENT, Math.min(MAX_EXPONENT, exponent));
-        return Math.exp(exponent);
+        return Math.min(MAX_TEMPERATURE_FACTOR, Math.exp(exponent));
     }
 
     public static double gasOrder(ReactionChamberRecipe recipe) {

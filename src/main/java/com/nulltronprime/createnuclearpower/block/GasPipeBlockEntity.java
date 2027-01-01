@@ -29,6 +29,24 @@ public class GasPipeBlockEntity extends FluidPipeBlockEntity {
     }
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+        GasNetwork.invalidate(level, worldPosition);
+    }
+
+    @Override
+    public void setBlockState(BlockState state) {
+        super.setBlockState(state);
+        GasNetwork.invalidate(level, worldPosition);
+    }
+
+    @Override
+    public void invalidate() {
+        super.invalidate();
+        GasNetwork.invalidate(level, worldPosition);
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level == null || level.isClientSide)

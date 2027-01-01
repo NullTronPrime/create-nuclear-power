@@ -10,6 +10,7 @@ import com.nulltronprime.createnuclearpower.block.AndesiteCentrifugeBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
+import com.nulltronprime.createnuclearpower.block.TestHeaterBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -50,6 +51,11 @@ public class ModBlockEntityTypes {
             BLOCK_ENTITY_TYPES.register("reaction_chamber",
                     () -> BlockEntityType.Builder.of(ReactionChamberBlockEntity::new,
                             ModBlocks.REACTION_CHAMBER.get()).build(null));
+
+    public static final Supplier<BlockEntityType<TestHeaterBlockEntity>> TEST_HEATER =
+            BLOCK_ENTITY_TYPES.register("test_heater",
+                    () -> BlockEntityType.Builder.of(TestHeaterBlockEntity::new,
+                            ModBlocks.TEST_HEATER.get()).build(null));
 
     public static final Supplier<BlockEntityType<CentrifugeBaseBlockEntity>> CENTRIFUGE_BASE =
             BLOCK_ENTITY_TYPES.register("centrifuge_base",

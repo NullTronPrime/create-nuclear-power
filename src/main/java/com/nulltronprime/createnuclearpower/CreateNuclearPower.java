@@ -56,6 +56,7 @@ public class CreateNuclearPower {
         modEventBus.addListener(ModelEvent.ModifyBakingResult.class, CNPClient::onModelBake);
 
         modContainer.registerConfig(ModConfig.Type.COMMON, CNPConfig.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, CNPConfig.SERVER_SPEC);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event) {

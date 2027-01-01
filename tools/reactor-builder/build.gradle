@@ -1,0 +1,63 @@
+plugins {
+    id 'java-library'
+}
+
+version = '0.1.0'
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation(platform('org.junit:junit-bom:5.11.4'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    maxHeapSize = '2g'
+    systemProperty 'junit.jupiter.execution.parallel.enabled', 'true'
+    systemProperty 'junit.jupiter.execution.parallel.mode.default', 'concurrent'
+    systemProperty 'junit.jupiter.execution.parallel.config.strategy', 'fixed'
+    systemProperty 'junit.jupiter.execution.parallel.config.fixed.parallelism', '4'
+}
+
+tasks.register('solverBenchmark', JavaExec) {
+    group = 'verification'
+    description = 'Runs the IAEA 2D and 3D benchmarks on several meshes.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.example.nuclearmod.solver.BenchmarkReport'
+    args file('build/solver-benchmarks.md').absolutePath
+    maxHeapSize = '6g'
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('reactorBuilder', JavaExec) {
+    group = 'application'
+    description = 'Serves the reactor builder page on this computer.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.example.nuclearmod.solver.ReactorBuilder'
+    outputs.upToDateWhen { false }
+}
+
+tasks.register('reactorBuilderJar', Jar) {
+    group = 'build'
+    description = 'Packs the solver and the builder page into one runnable file.'
+    archiveFileName = 'reactor-builder.jar'
+    destinationDirectory = layout.buildDirectory.dir('share')
+    manifest { attributes 'Main-Class': 'com.example.nuclearmod.solver.ReactorBuilder' }
+    from(sourceSets.main.output)
+    from(sourceSets.test.output) {
+        include 'com/example/nuclearmod/solver/ReactorBuilder*.class'
+        include 'reactor-builder.html'
+        exclude '**/ReactorBuilderTest.class'
+    }
+    includeEmptyDirs = false
+}

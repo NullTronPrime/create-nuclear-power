@@ -4,6 +4,7 @@
     "compatibilityLevel": "JAVA_21",
     "refmap": "create_nuclear_power.refmap.json",
     "mixins": [
+        "ConnectivityHandlerMixin",
         "HeatLevelMixin",
         "BoilerDataMixin",
         "SteamEngineBlockEntityMixin",

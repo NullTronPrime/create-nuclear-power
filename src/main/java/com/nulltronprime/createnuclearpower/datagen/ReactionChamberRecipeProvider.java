@@ -25,7 +25,7 @@ public class ReactionChamberRecipeProvider implements DataProvider {
                 save(cache, "nitrogen_dioxide", withThermodynamics(nitrogenDioxide(), -4.0, -57.07, -73.275)),
                 save(cache, "sulfur_trioxide", withThermodynamics(sulfurTrioxide(), 90.0, -98.88, -94.025)),
                 save(cache, "sulfuric_acid", withThermodynamics(sulfuricAcid(), 25.0, -66.225, -84.91)),
-                save(cache, "nitric_acid", withThermodynamics(nitricAcid(), 30.0, -35.83, -134.085)),
+                save(cache, "nitric_acid", withThermodynamics(nitricAcid(), 30.0, -69.13, -143.27)),
                 save(cache, "nitrogen_monoxide", withThermodynamics(nitrogenMonoxide(), 80.0, -585.19, -267.045)),
                 save(cache, "fluorine_electrolysis", withExternalWork(withThermodynamics(fluorineElectrolysis(), 120.0, 273.30, -7.04))),
                 save(cache, "hydrogen_fluoride_from_fluorite", withThermodynamics(hydrogenFluorideFromFluorite(), 60.0, 31.05, 114.245)),

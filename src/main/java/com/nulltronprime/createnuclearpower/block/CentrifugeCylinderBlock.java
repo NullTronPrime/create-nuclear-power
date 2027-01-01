@@ -1,6 +1,7 @@
 package com.nulltronprime.createnuclearpower.block;
 
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
+import com.nulltronprime.createnuclearpower.heat.HeatVessel;
 import com.simibubi.create.api.connectivity.ConnectivityHandler;
 import com.simibubi.create.content.kinetics.base.KineticBlock;
 import com.simibubi.create.foundation.block.IBE;
@@ -67,8 +68,17 @@ public class CentrifugeCylinderBlock extends KineticBlock implements IBE<Centrif
     }
 
     @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, BlockPos neighbourPos,
+                                   boolean moved) {
+        super.neighborChanged(state, level, pos, neighbour, neighbourPos, moved);
+        HeatVessel.neighbourChanged(level, pos);
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
         CentrifugeCylinderBlockEntity removed = state.is(newState.getBlock()) ? null : getBlockEntity(level, pos);
+        if (removed != null)
+            removed.shareHeat();
         super.onRemove(state, level, pos, newState, moved);
         if (removed != null)
             ConnectivityHandler.splitMulti(removed);

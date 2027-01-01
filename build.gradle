@@ -159,7 +159,8 @@ def reactorBuilderDir = file('tools/reactor-builder')
 tasks.register('compileReactorBuilder', JavaCompile) {
     group = 'reactor builder'
     description = 'Compile the standalone two-group neutron solver and reactor builder.'
-    source = fileTree("$reactorBuilderDir/src/main/java")
+    source = files(fileTree("$reactorBuilderDir/src/main/java"),
+            "$reactorBuilderDir/src/test/java/com/example/nuclearmod/solver/ReactorBuilder.java")
     classpath = files()
     destinationDirectory.set(file("$reactorBuilderDir/build/classes"))
     options.encoding = 'UTF-8'
@@ -174,6 +175,9 @@ tasks.register('reactorBuilderJar', Jar) {
     destinationDirectory.set(reactorBuilderDir)
     from("$reactorBuilderDir/build/classes")
     from("$reactorBuilderDir/src/main/resources")
+    from("$reactorBuilderDir/src/test/resources") {
+        include 'reactor-builder.html'
+    }
     manifest {
         attributes('Main-Class': 'com.example.nuclearmod.solver.ReactorBuilder')
     }
@@ -190,10 +194,9 @@ tasks.register('reactorBuilder', JavaExec) {
     }
 }
 
-tasks.register('reactorBenchmark', JavaExec) {
+tasks.register('reactorBenchmark', GradleBuild) {
     group = 'reactor builder'
     description = 'Validate the neutron solver against the IAEA-2D and IAEA-3D benchmarks.'
-    dependsOn tasks.named('reactorBuilderJar')
-    mainClass = 'com.example.nuclearmod.solver.Benchmark'
-    classpath = files("$reactorBuilderDir/reactor-builder.jar")
+    dir = reactorBuilderDir
+    tasks = ['solverBenchmark']
 }

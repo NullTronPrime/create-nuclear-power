@@ -16,5 +16,7 @@ public class ModBlockStateProvider extends BlockStateProvider {
     protected void registerStatesAndModels() {
         simpleBlock(ModBlocks.EXAMPLE_ORE.get());
         simpleBlock(ModBlocks.EXAMPLE_BLOCK.get());
+        simpleBlockWithItem(ModBlocks.TEST_HEATER.get(),
+                models().cubeAll("test_heater", mcLoc("block/gray_concrete")));
     }
 }

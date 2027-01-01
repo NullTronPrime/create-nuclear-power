@@ -24,6 +24,8 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(ModBlocks.ANDESITE_CENTRIFUGE, "Andesite Centrifuge");
         addBlock(ModBlocks.CREATIVE_GAS_TANK, "Creative Gas Tank");
         addBlock(ModBlocks.REACTION_CHAMBER, "Reaction Chamber");
+        addBlock(ModBlocks.TEST_HEATER, "Test Heater");
+        addBlock(ModBlocks.DISTILLED_WATER, "Distilled Water");
         addBlock(ModBlocks.CENTRIFUGE_BASE, "Centrifuge Base");
         addBlock(ModBlocks.CENTRIFUGE_CYLINDER, "Centrifuge Cylinder");
         addBlock(ModBlocks.CENTRIFUGE_MANIFOLD, "Centrifuge Manifold");
@@ -32,22 +34,21 @@ public class ModLanguageProvider extends LanguageProvider {
         addItem(ModItems.EXAMPLE_RAW_ORE, "Raw Example Ore");
         addItem(ModItems.EXAMPLE_SWORD,   "Example Sword");
 
+        add("create_nuclear_power.temperature", "Vessel temperature: %s \u00B0C");
+        add("create_nuclear_power.gas_temperature", "Gas temperature: %s \u00B0C");
+        add("create_nuclear_power.test_heater.temperature", "Temperature in \u00B0C");
         add("create_nuclear_power.gas_tank_tooltip.empty", "Empty");
         add("create_nuclear_power.gas_tank_tooltip.gas", "Gas");
-        add("create_nuclear_power.gas_tank_tooltip.temperature", "Gas temperature: %s K");
-        add("create_nuclear_power.gas_tank_tooltip.container_temperature",
-                "Container temperature: %s K");
         add("create_nuclear_power.reaction_chamber", "Reaction Chamber");
         add("create_nuclear_power.reaction_chamber.empty", "Empty");
         add("create_nuclear_power.reaction_chamber.pressure", "Pressure: %s / %s kPa");
-        add("create_nuclear_power.reaction_chamber.temperature", "Container temperature: %s K");
         add("create_nuclear_power.reaction_chamber.volume", "Volume: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.solid_volume", "Solid volume: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.headspace", "Gas space: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.compression", "Compression: \u00D7%s");
         add("create_nuclear_power.reaction_chamber.gas", "Total fluids: %s dm\u00B3");
         add("create_nuclear_power.reaction_chamber.gas_amount", "Gas amount: %s dm\u00B3");
-        add("create_nuclear_power.reaction_chamber.gas_entry", "  %s: %s dm\u00B3 at %s K");
+        add("create_nuclear_power.reaction_chamber.gas_entry", "  %s: %s dm\u00B3 at %s \u00B0C");
         add("create_nuclear_power.reaction_chamber.gases", "Gases");
         add("create_nuclear_power.reaction_chamber.liquids", "Liquids");
         add("create_nuclear_power.reaction_chamber.liquid_entry", "  %s: %s dm\u00B3");
@@ -66,11 +67,11 @@ public class ModLanguageProvider extends LanguageProvider {
         add("create_nuclear_power.jei.reaction_chamber.conditions_no_gas",
                 "No gaseous reactants; Ea %s kJ/mol");
         add("create_nuclear_power.jei.reaction_chamber.cap",
-                "Non-gases activity 1; concentration cap 4\u00D7");
+                "Non-gases activity 1; conc. cap 4\u00D7");
         add("create_nuclear_power.jei.reaction_chamber.pressure_inactive",
                 "Pressure inactive; concentration cap 4\u00D7");
         add("create_nuclear_power.jei.reaction_chamber.temperature_tooltip",
-                "Arrhenius scaling uses activation energy Ea. The reference is 298.15 K. Click the value and type a number, press Enter, or use +/- and the mouse wheel.");
+                "Heat speeds up reactions with a high activation energy Ea, at most 64\u00D7. The effect is weaker than in reality (server config). The reference is 298.15 K. Click the value and type a number, press Enter, or use +/- and the mouse wheel.");
         add("create_nuclear_power.jei.reaction_chamber.pressure_tooltip",
                 "Gaseous reactant pressure enters as (P / 101.325 kPa)^(sum of gaseous reactant orders). Non-gaseous reactants stay at activity 1 in this calculator.");
         add("create_nuclear_power.jei.reaction_chamber.pressure_inactive_tooltip",
@@ -90,7 +91,7 @@ public class ModLanguageProvider extends LanguageProvider {
         add("create_nuclear_power.jei.reaction_chamber.thermodynamics_tooltip",
                 "Standard-state quantities for one full recipe batch. \u0394G\u00B0 = \u0394H\u00B0 \u2212 T\u0394S\u00B0 using 298.15 K formation data; \u0394H\u00B0 and \u0394S\u00B0 are treated as constant with temperature. T0 = \u0394H\u00B0 / \u0394S\u00B0 is the standard-state zero crossing, or none when it lies below 0 K. The in-game rate also uses the chamber's actual gas partial pressures through the reaction quotient.");
         add("create_nuclear_power.jei.reaction_chamber.rate_tooltip",
-                "Rate for a stoichiometric charge at the selected temperature and gas pressure. Gaseous reactants follow (P / 101.325 kPa)^(sum of their orders); non-gases are held at activity 1. Concentration acceleration is capped at 4\u00D7; temperature and pressure scaling are not. The what-if rate also includes the standard-state Gibbs factor; the chamber adds the actual reaction quotient. In-game, gas-reactant compression is nominal chamber volume / actual gas headspace, the chamber uses its own container temperature, and gas pressure follows the ideal gas law with each gas carrying its own temperature.");
+                "Rate for a stoichiometric charge at the selected temperature and gas pressure. Gaseous reactants follow (P / 101.325 kPa)^(sum of their orders); non-gases are held at activity 1. Concentration acceleration is capped at 4\u00D7 and temperature scaling at 64\u00D7; pressure scaling is not capped. The what-if rate also includes the standard-state Gibbs factor; the chamber adds the actual reaction quotient. In-game, gas-reactant compression is nominal chamber volume / actual gas headspace, the chamber uses its own temperature, and each gas presses with its own temperature.");
         add("create_nuclear_power.reaction_chamber.recipe.nitrogen_dioxide", "Nitrogen Dioxide");
         add("create_nuclear_power.reaction_chamber.recipe.sulfur_trioxide", "Sulfur Trioxide");
         add("create_nuclear_power.reaction_chamber.recipe.uranium_hexafluoride", "Uranium Hexafluoride");

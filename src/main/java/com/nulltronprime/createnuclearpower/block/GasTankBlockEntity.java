@@ -3,13 +3,14 @@ package com.nulltronprime.createnuclearpower.block;
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.gas.GasPressureHandler;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
-import com.nulltronprime.createnuclearpower.gas.ContainerHeatSource;
-import com.nulltronprime.createnuclearpower.gas.FluidThermal;
+import com.nulltronprime.createnuclearpower.heat.HeatVessel;
+import com.nulltronprime.createnuclearpower.heat.VesselHeat;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
 import com.simibubi.create.content.fluids.tank.FluidTankBlock;
 import com.simibubi.create.content.fluids.tank.FluidTankBlock.Shape;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import com.simibubi.create.foundation.fluid.SmartFluidTank;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -22,18 +23,21 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.IFluidTank;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 
 import com.simibubi.create.content.fluids.FluidPropagator;
 import java.util.List;
 
-public class GasTankBlockEntity extends FluidTankBlockEntity {
+public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVessel {
 
     public static final float GAS_TANK_MAX_PRESSURE = 6.0f;
 
+    private static double joiningKelvin = VesselHeat.AMBIENT_K;
+
     protected GasPressureHandler gasHandler;
-    private double containerTemperatureK = GasThermal.AMBIENT_TEMPERATURE_K;
+    private final VesselHeat heat = createHeat();
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
@@ -90,6 +94,66 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         return gasHandler;
     }
 
+    protected VesselHeat createHeat() {
+        return new VesselHeat(this::onHeatChanged, this::getContentsCapacity);
+    }
+
+    private void onHeatChanged() {
+        gasHandler.setExpansion(GasThermal.expansion(tankInventory.getFluid()));
+        if (level != null && !level.isClientSide)
+            level.blockEntityChanged(worldPosition);
+    }
+
+    @Override
+    public VesselHeat getHeat() {
+        return getControllerBE() instanceof GasTankBlockEntity tank ? tank.heat : heat;
+    }
+
+    private double getContentsCapacity() {
+        return VesselHeat.capacityOf(tankInventory.getFluid());
+    }
+
+    public void shareHeat() {
+        if (level.isClientSide || !isController())
+            return;
+        for (BlockPos pos : BlockPos.betweenClosed(worldPosition,
+                worldPosition.offset(width - 1, height - 1, width - 1))) {
+            if (level.getBlockEntity(pos) instanceof GasTankBlockEntity part
+                    && worldPosition.equals(part.getController()))
+                part.heat.setKelvin(heat.getKelvin());
+        }
+    }
+
+    @Override
+    public void setController(BlockPos pos) {
+        boolean joins = !level.isClientSide && !pos.equals(controller) && !pos.equals(worldPosition);
+        super.setController(pos);
+        if (joins && level.getBlockEntity(pos) instanceof GasTankBlockEntity tank)
+            tank.heat.joinBlock(heat.getKelvin());
+    }
+
+    @Override
+    public void removeController(boolean keepFluids) {
+        if (!level.isClientSide) {
+            heat.setKelvin(getHeat().getKelvin());
+            heat.setBlocks(1);
+        }
+        super.removeController(keepFluids);
+    }
+
+    @Override
+    public void notifyMultiUpdated() {
+        if (isController())
+            heat.setBlocks(getTotalTankSize());
+        super.notifyMultiUpdated();
+    }
+
+    @Override
+    public IFluidTank getTank(int tank) {
+        joiningKelvin = heat.getKelvin();
+        return new JoiningTank();
+    }
+
     public boolean isHoldingGas() {
         return getGasHandler().isHoldingGas();
     }
@@ -98,105 +162,19 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         return window;
     }
 
-    public double getContainerTemperatureK() {
-        if (!isController()) {
-            GasTankBlockEntity controller = getControllerBE() instanceof GasTankBlockEntity tank
-                    ? tank : null;
-            if (controller != null)
-                return controller.containerTemperatureK;
-        }
-        return containerTemperatureK;
-    }
-
-    public void setContainerTemperatureK(double temperatureK) {
-        if (!isController()) {
-            GasTankBlockEntity controller = getControllerBE() instanceof GasTankBlockEntity tank
-                    ? tank : null;
-            if (controller != null) {
-                controller.setContainerTemperatureK(temperatureK);
-                return;
-            }
-        }
-        double clamped = GasThermal.clampTemperature(temperatureK);
-        if (Math.abs(clamped - containerTemperatureK) <= 1.0e-9)
-            return;
-        containerTemperatureK = clamped;
-        setChanged();
-        sendData();
-    }
-
-    public double getContainerHeatCapacityJPerK() {
-        double capacity = Math.max(1, getTotalTankSize())
-                * GasThermal.CONTAINER_HEAT_CAPACITY_J_PER_K_PER_DM3;
-        if (tankInventory != null)
-            capacity += FluidThermal.liquidHeatCapacityJPerK(tankInventory.getFluid());
-        return capacity;
-    }
-
-    public boolean updateContainerTemperatureFromEnvironment() {
-        if (!isController()) {
-            GasTankBlockEntity controller = getControllerBE() instanceof GasTankBlockEntity tank
-                    ? tank : null;
-            return controller != null && controller.updateContainerTemperatureFromEnvironment();
-        }
-        if (level == null)
-            return false;
-        double capacity = getContainerHeatCapacityJPerK();
-        ContainerHeatSource.HeatSource source = ContainerHeatSource.find(level, worldPosition,
-                getWidth(), getHeight());
-        double nextTemperature;
-        if (source.isActive()) {
-            nextTemperature = GasThermal.relax(containerTemperatureK, source.temperatureK(), capacity,
-                    source.conductanceWPerK(), GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
-        } else {
-            nextTemperature = GasThermal.relax(containerTemperatureK, GasThermal.AMBIENT_TEMPERATURE_K,
-                    capacity, getTotalTankSize() * GasThermal.AMBIENT_HEAT_TRANSFER_W_PER_K_PER_DM3,
-                    GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
-        }
-        nextTemperature = GasThermal.clampTemperature(nextTemperature);
-        if (Math.abs(nextTemperature - containerTemperatureK) <= 1.0e-9)
-            return false;
-        containerTemperatureK = nextTemperature;
-        setChanged();
-        sendData();
-        return true;
-    }
-
-    public boolean equalizeGasTemperatures() {
-        if (!isController() || tankInventory == null || !gasHandler.isHoldingGas())
-            return false;
-        FluidStack stored = tankInventory.getFluid();
-        if (stored.isEmpty())
-            return false;
-        FluidStack gas = stored.copy();
-        GasThermal.Equalization result = GasThermal.equalize(new FluidStack[]{gas}, containerTemperatureK,
-                getContainerHeatCapacityJPerK(), GasThermal.GAS_CONTAINER_HEAT_TRANSFER_W_PER_K,
-                GasThermal.THERMAL_UPDATE_INTERVAL_SECONDS);
-        boolean containerChanged = Math.abs(result.containerTemperatureK() - containerTemperatureK) > 1.0e-9;
-        if (!result.gasChanged() && !containerChanged)
-            return false;
-        containerTemperatureK = result.containerTemperatureK();
-        if (result.gasChanged()) {
-            tankInventory.setFluid(gas);
-            updateGasState();
-        }
-        setChanged();
-        sendData();
-        return true;
-    }
-
     @Override
     public void tick() {
         super.tick();
         GasPressureHandler gh = getGasHandler();
-        if (level != null && !level.isClientSide && isController() && level.getGameTime() % 20L == 0L)
-            updateContainerTemperatureFromEnvironment();
-        if (level != null && !level.isClientSide && isController() && level.getGameTime() % 20L == 0L)
-            equalizeGasTemperatures();
         if (gh.isHoldingGas() && isController()) {
             if (gh.tickRupture(level, worldPosition, getWidth(), getHeight())) {
                 tankInventory.setFluid(FluidStack.EMPTY);
             }
+        }
+        if (!level.isClientSide && isController()) {
+            heat.lookForBurners(level, worldPosition, width, height);
+            if (heat.tick(level.getGameTime(), worldPosition, width, height, tankInventory.getFluid()))
+                sendData();
         }
     }
 
@@ -227,11 +205,9 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
             int blocks = getTotalTankSize();
 
             if (nowHolding) {
-                GasThermal.setTemperatureK(fluid, GasThermal.getTemperatureK(fluid));
                 gh.setGasAmount(fluid.getAmount(), blocks);
                 if (tankInventory.getCapacity() < Integer.MAX_VALUE) {
                     FluidStack held = fluid.copy();
-                    GasThermal.setTemperatureK(held, GasThermal.getTemperatureK(fluid));
                     tankInventory = createGasTank();
                     if (!held.isEmpty())
                         tankInventory.setFluid(held);
@@ -254,14 +230,37 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         }
     }
 
+    @Override
+    protected SmartFluidTank createInventory() {
+        return new SmartFluidTank(getCapacityMultiplier(), this::onFluidStackChanged) {
+            @Override
+            public int fill(FluidStack resource, FluidAction action) {
+                return receiveHeat(resource, super.fill(resource, action), action);
+            }
+        };
+    }
+
+    private int receiveHeat(FluidStack resource, int filled, IFluidHandler.FluidAction action) {
+        if (action.execute())
+            heat.receiveFluid(resource, filled);
+        return filled;
+    }
+
     protected FluidTank createGasTank() {
         return new FluidTank(Integer.MAX_VALUE) {
             @Override
-            public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
+            public int fill(FluidStack resource, FluidAction action) {
+                if (!ModFluidTags.isGas(resource))
+                    return receiveHeat(resource, super.fill(resource, action), action);
                 int filled = GasThermal.fillMixing(this, resource, action);
                 if (filled > 0 && action.execute())
                     onContentsChanged();
                 return filled;
+            }
+
+            @Override
+            public FluidStack drain(FluidStack resource, FluidAction action) {
+                return GasThermal.sameGas(resource, fluid) ? drain(resource.getAmount(), action) : FluidStack.EMPTY;
             }
 
             @Override
@@ -294,22 +293,21 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
     @Override
     public void read(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(compound, registries, clientPacket);
-        containerTemperatureK = compound.contains("ContainerTemperature")
-                ? GasThermal.clampTemperature(compound.getDouble("ContainerTemperature"))
-                : GasThermal.AMBIENT_TEMPERATURE_K;
         if (compound.contains("GasHandler")) {
             getGasHandler().readNBT(registries, compound.getCompound("GasHandler"));
         }
-        if (isController())
+        if (isController()) {
+            heat.read(compound, getTotalTankSize());
             updateGasState();
+        }
     }
 
     @Override
     public void write(CompoundTag compound, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(compound, registries, clientPacket);
         if (isController()) {
-            compound.putDouble("ContainerTemperature", containerTemperatureK);
             compound.put("GasHandler", getGasHandler().writeNBT(registries));
+            heat.write(compound);
         }
     }
 
@@ -328,12 +326,13 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
 
         FluidStack fluidStack = handler.getFluidInTank(0);
         if (fluidStack.isEmpty())
-            return super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+            return addPlainTooltip(tooltip, isPlayerSneaking);
 
         GasPressureHandler gh = controllerBE.getGasHandler();
-        boolean isGas = gh.isHoldingGas() || ModFluidTags.isGas(fluidStack);
+        boolean isGas = gh.isHoldingGas() ||
+                ModFluidTags.isGas(fluidStack);
         if (!isGas)
-            return super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+            return addPlainTooltip(tooltip, isPlayerSneaking);
 
         float amountDm3 = gh.getGasAmountMb() / 1000f;
         float pressure = gh.getPressure();
@@ -347,17 +346,19 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
         tooltip.add(Component.literal(String.format("%.1f", amountDm3) + " dm\u00B3  ")
                 .withStyle(ChatFormatting.GRAY)
                 .append(Component.literal(GasPressure.formatPressureKpa(pressure) + " / "
-                                + GasPressure.formatPressureKpa(maxP) + " kPa")
+                        + GasPressure.formatPressureKpa(maxP) + " kPa")
                         .withStyle(pressureColor)));
-        tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.temperature",
-                        String.format("%.1f", gh.getGasTemperatureK()))
-                .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.container_temperature",
-                        String.format("%.1f", controllerBE.getContainerTemperatureK()))
-                .withStyle(ChatFormatting.GRAY));
+        tooltip.add(VesselHeat.gasTooltip(fluidStack));
+        tooltip.add(controllerBE.heat.tooltip());
         tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.gas")
                 .withStyle(ChatFormatting.AQUA));
 
+        return true;
+    }
+
+    private boolean addPlainTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        tooltip.add(getHeat().tooltip());
         return true;
     }
 
@@ -411,5 +412,49 @@ public class GasTankBlockEntity extends FluidTankBlockEntity {
             }
         }
         sendData();
+    }
+
+    private class JoiningTank implements IFluidTank {
+
+        @Override
+        public FluidStack getFluid() {
+            return tankInventory.getFluid();
+        }
+
+        @Override
+        public int getFluidAmount() {
+            return tankInventory.getFluidAmount();
+        }
+
+        @Override
+        public int getCapacity() {
+            return tankInventory.getCapacity();
+        }
+
+        @Override
+        public boolean isFluidValid(FluidStack stack) {
+            return tankInventory.isFluidValid(stack);
+        }
+
+        @Override
+        public int fill(FluidStack resource, IFluidHandler.FluidAction action) {
+            if (action.simulate())
+                return tankInventory.fill(resource, action);
+            int filled = heat.fill(tankInventory, resource, joiningKelvin);
+            int left = resource.getAmount() - filled;
+            if (filled > 0 && left > 0)
+                filled += heat.fill(tankInventory, resource.copyWithAmount(left), joiningKelvin);
+            return filled;
+        }
+
+        @Override
+        public FluidStack drain(int maxDrain, IFluidHandler.FluidAction action) {
+            return tankInventory.drain(maxDrain, action);
+        }
+
+        @Override
+        public FluidStack drain(FluidStack resource, IFluidHandler.FluidAction action) {
+            return tankInventory.drain(resource, action);
+        }
     }
 }
