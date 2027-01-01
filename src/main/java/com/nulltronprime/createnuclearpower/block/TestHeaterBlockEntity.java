@@ -19,7 +19,6 @@ public class TestHeaterBlockEntity extends BlockEntity {
     public static final float MIN_CELSIUS = -200f;
     public static final float MAX_CELSIUS = 3000f;
     private static final float DEFAULT_CELSIUS = 25f;
-    private static final double HEAT_PER_BLOCK_PER_TICK = 10.0;
 
     private float celsius = DEFAULT_CELSIUS;
 
@@ -49,8 +48,7 @@ public class TestHeaterBlockEntity extends BlockEntity {
         for (Direction direction : Direction.values()) {
             BlockPos neighbour = worldPosition.relative(direction);
             if (level.isLoaded(neighbour) && level.getBlockEntity(neighbour) instanceof HeatVessel vessel)
-                vessel.getHeat().driveToward(celsius + VesselHeat.CELSIUS_OFFSET,
-                        HEAT_PER_BLOCK_PER_TICK * VesselHeat.INTERVAL);
+                vessel.getHeat().driveTo(celsius + VesselHeat.CELSIUS_OFFSET);
         }
     }
 

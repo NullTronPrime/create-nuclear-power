@@ -1,6 +1,7 @@
 package com.nulltronprime.createnuclearpower.gas;
 
 import com.nulltronprime.createnuclearpower.reaction.ReactionKinetics;
+import com.nulltronprime.createnuclearpower.registry.ModFluidTags;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -13,8 +14,13 @@ public final class GasThermal {
 
     public static final double AMBIENT_TEMPERATURE_K = ReactionKinetics.REFERENCE_TEMPERATURE_K;
     public static final double MINIMUM_TEMPERATURE_K = 1.0;
-    public static final double MAXIMUM_TEMPERATURE_K = 10000.0;
+    public static final double MAXIMUM_TEMPERATURE_K = Double.MAX_VALUE;
     public static final String TEMPERATURE_TAG = "GasTemperature";
+    private static final double GAS_CONSTANT = 8.314462618;
+    public static final double MOLES_PER_MB = ReactionKinetics.REFERENCE_PRESSURE_KPA * 1000.0 * 0.001
+            / (GAS_CONSTANT * AMBIENT_TEMPERATURE_K) / 1000.0;
+    public static final double DIATOMIC_HEAT_CAPACITY_J_PER_K_PER_MB =
+            MOLES_PER_MB * 2.5 * GAS_CONSTANT;
 
     private GasThermal() {
     }
@@ -115,6 +121,12 @@ public final class GasThermal {
 
     public static double pressureKpa(FluidStack gas, long volumeMb) {
         return pressureKpa(gas.getAmount(), getTemperatureK(gas), volumeMb);
+    }
+
+    public static double heatCapacityJPerK(FluidStack stack) {
+        if (stack.isEmpty() || !ModFluidTags.isGas(stack))
+            return 0.0;
+        return stack.getAmount() * MOLES_PER_MB * GasPressure.getMolarHeatCapacity(stack);
     }
 
     public static double mixTemperatureK(double firstAmountMb, double firstTemperatureK,

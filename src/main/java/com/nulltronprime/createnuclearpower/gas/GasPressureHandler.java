@@ -8,6 +8,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public class GasPressureHandler {
 
     public static final float MAX_RUPTURE_POWER = 25.0f;
+    private static final float RUPTURE_BASE_CHANCE = 0.05f;
 
     private final float maxPressure;
     private int gasAmountMb;
@@ -81,6 +82,12 @@ public class GasPressureHandler {
         }
         currentPressure = (float) (gasAmountMb * expansion
                 / (1000.0 * GasPressure.VOLUME_PER_BLOCK_DM3 * tankBlocks));
+    }
+
+    public static float ruptureChance(float pressure, float maxPressure) {
+        if (maxPressure <= 0.0f || pressure <= maxPressure)
+            return 0.0f;
+        return (pressure / maxPressure - 1.0f) * RUPTURE_BASE_CHANCE;
     }
 
     public static float getRupturePower(int gasMb) {

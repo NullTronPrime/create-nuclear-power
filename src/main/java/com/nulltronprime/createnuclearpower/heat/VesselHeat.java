@@ -1,6 +1,7 @@
 package com.nulltronprime.createnuclearpower.heat;
 
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
+import com.nulltronprime.createnuclearpower.gas.FluidThermal;
 import com.nulltronprime.createnuclearpower.reaction.ReactionKinetics;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -24,18 +25,23 @@ public class VesselHeat {
     public static final double CAPACITY_PER_BLOCK = 10.0;
     public static final double CAPACITY_PER_LIQUID_MB = 0.002;
     public static final double CAPACITY_PER_GAS_MB = 0.0001;
+    private static final double LIQUID_CAPACITY_UNITS_PER_JOULE_PER_KELVIN =
+            CAPACITY_PER_LIQUID_MB / (1000.0 * 1.0e-6 * 4184.0);
+    private static final double GAS_CAPACITY_UNITS_PER_JOULE_PER_KELVIN =
+            CAPACITY_PER_GAS_MB / GasThermal.DIATOMIC_HEAT_CAPACITY_J_PER_K_PER_MB;
     public static final double CAPACITY_PER_ITEM = 0.2;
     public static final double LOSS_PER_FACE = 0.002;
     public static final double EXCHANGE_PER_BLOCK = 0.1;
     public static final int BURNER_SCAN_INTERVAL = 200;
     private static final double SETTLED_K = 0.01;
     private static final double MIN_K = 1.0;
-    private static final double MAX_K = 10000.0;
+    private static final double MAX_K = Double.MAX_VALUE;
     private static final int DEFAULT_FLUID_TEMPERATURE = 300;
     private static final String TAG = "Temperature";
 
     private final Runnable onChange;
     private final DoubleSupplier contentsNow;
+    private final DoubleSupplier conductivityNow;
     private double kelvin = AMBIENT_K;
     private double sentKelvin = AMBIENT_K;
     private double arrivingKelvin = Double.NaN;
@@ -47,8 +53,13 @@ public class VesselHeat {
     private List<HeatSource> sources = List.of();
 
     public VesselHeat(Runnable onChange, DoubleSupplier contentsNow) {
+        this(onChange, contentsNow, () -> 1.0);
+    }
+
+    public VesselHeat(Runnable onChange, DoubleSupplier contentsNow, DoubleSupplier conductivityNow) {
         this.onChange = onChange;
         this.contentsNow = contentsNow;
+        this.conductivityNow = conductivityNow;
     }
 
     public double getKelvin() {
@@ -94,16 +105,21 @@ public class VesselHeat {
         held = true;
     }
 
+    public void driveTo(double target) {
+        setKelvin(target);
+        held = true;
+    }
+
     private double getCapacity() {
         return blocks * CAPACITY_PER_BLOCK + contentsNow.getAsDouble();
     }
 
     public static double capacityOf(FluidStack stack) {
-        return stack.isEmpty() || ReactionKinetics.isGas(stack) ? 0.0 : stack.getAmount() * CAPACITY_PER_LIQUID_MB;
+        return FluidThermal.liquidHeatCapacityJPerK(stack) * LIQUID_CAPACITY_UNITS_PER_JOULE_PER_KELVIN;
     }
 
     public static double gasCapacityOf(FluidStack stack) {
-        return ReactionKinetics.isGas(stack) ? stack.getAmount() * CAPACITY_PER_GAS_MB : 0.0;
+        return GasThermal.heatCapacityJPerK(stack) * GAS_CAPACITY_UNITS_PER_JOULE_PER_KELVIN;
     }
 
     public int fill(IFluidHandler handler, FluidStack stack, double stackKelvin) {
@@ -140,6 +156,8 @@ public class VesselHeat {
     }
 
     private static double ownTemperature(FluidStack stack) {
+        if (GasThermal.hasTemperature(stack))
+            return GasThermal.getTemperatureK(stack);
         int temperature = stack.getFluidType().getTemperature(stack);
         return temperature == DEFAULT_FLUID_TEMPERATURE ? AMBIENT_K : temperature;
     }
@@ -158,7 +176,8 @@ public class VesselHeat {
             if (kelvin != AMBIENT_K || Math.abs(before - AMBIENT_K) >= SETTLED_K) {
                 double own = getCapacity();
                 double settled = (capacity * before + own * kelvin) / (capacity + own);
-                double conductance = EXCHANGE_PER_BLOCK * blocks * capacity / total;
+                double conductance = EXCHANGE_PER_BLOCK * blocks * capacity / total
+                        * FluidThermal.relativeThermalConductivity(gas);
                 double left = Math.exp(-conductance * INTERVAL * (capacity + own) / (capacity * own));
                 after = settled + (before - settled) * left;
                 setKelvin(settled + (kelvin - settled) * left);
@@ -188,8 +207,8 @@ public class VesselHeat {
             next = Math.abs(left) < SETTLED_K ? AMBIENT_K : AMBIENT_K + left;
         }
         if (burners != null)
-            next = burners.warm(next, getCapacity(), INTERVAL);
-        setKelvin(HeatSource.warm(sources, next, getCapacity(), INTERVAL));
+            next = burners.warm(next, getCapacity(), INTERVAL, thermalConductivityFactor());
+        setKelvin(HeatSource.warm(sources, next, getCapacity(), INTERVAL, thermalConductivityFactor()));
     }
 
     private int countSources() {
@@ -199,6 +218,11 @@ public class VesselHeat {
                 count++;
         }
         return count;
+    }
+
+    private double thermalConductivityFactor() {
+        double factor = conductivityNow.getAsDouble();
+        return Double.isFinite(factor) && factor > 0.0 ? factor : 1.0;
     }
 
     public boolean tick(long gameTime, BlockPos pos, int width, int height, FluidStack... gases) {

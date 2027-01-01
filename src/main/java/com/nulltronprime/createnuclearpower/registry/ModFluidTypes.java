@@ -14,6 +14,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Consumer;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class ModFluidTypes {
 
@@ -64,6 +66,44 @@ public class ModFluidTypes {
 
     public static final DeferredHolder<FluidType, FluidType> DISTILLED_WATER =
             FLUID_TYPES.register("distilled_water", () -> createDistilledWaterType("distilled_water", 0xFF00DCFF));
+
+    private static final Map<String, DeferredHolder<FluidType, FluidType>> PHASE_TYPES = new LinkedHashMap<>();
+
+    static {
+        phaseLiquid("liquid_fluorine", 0xFFB0FFB6, 1500);
+        phaseLiquid("liquid_hydrogen", 0xFFB0E8FF, 71);
+        phaseLiquid("liquid_nitrogen", 0xFF9AC7E8, 808);
+        phaseLiquid("liquid_nitrogen_dioxide", 0xFFC08B45, 1440);
+        phaseLiquid("liquid_uranium_hexafluoride", 0xFFD0E8E8, 5070);
+        phaseLiquid("liquid_helium", 0xFFB0F8FF, 125);
+        phaseLiquid("liquid_ammonia", 0xFFB8E8F0, 682);
+        phaseLiquid("liquid_nitrogen_monoxide", 0xFFC8D8D8, 1230);
+        phaseLiquid("liquid_oxygen", 0xFF80C8FF, 1141);
+        phaseLiquid("liquid_hydrogen_fluoride", 0xFFD8E8E8, 990);
+        phaseLiquid("liquid_sulfur_dioxide", 0xFFD8D0A0, 1460);
+        phaseLiquid("liquid_sulfur_trioxide", 0xFFD8D8C0, 1970);
+        phaseGas("water_vapor_gas", 0xD0D8F0FF);
+        phaseGas("distilled_water_gas", 0xD000DCFF);
+        phaseGas("sulfuric_acid_gas", 0xD0D8E6F0);
+        phaseGas("nitric_acid_gas", 0xD0E8E0F0);
+        phaseGas("lava_gas", 0xD0FF7A28);
+    }
+
+    public static DeferredHolder<FluidType, FluidType> phase(String name) {
+        DeferredHolder<FluidType, FluidType> type = PHASE_TYPES.get(name);
+        if (type == null)
+            throw new IllegalArgumentException("Unknown phase fluid type: " + name);
+        return type;
+    }
+
+    private static void phaseLiquid(String name, int tint, int density) {
+        PHASE_TYPES.put(name, FLUID_TYPES.register(name,
+                () -> createLiquidType(name, tint, null, density, density)));
+    }
+
+    private static void phaseGas(String name, int tint) {
+        PHASE_TYPES.put(name, FLUID_TYPES.register(name, () -> createGasType(name, tint)));
+    }
 
     private static FluidType createGasType(String name, int tint) {
         String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;
@@ -131,11 +171,17 @@ public class ModFluidTypes {
     }
 
     private static FluidType createLiquidType(String name, int tint, ResourceLocation overlay) {
+        int density = overlay == null ? 1200 : 1000;
+        return createLiquidType(name, tint, overlay, density, density);
+    }
+
+    private static FluidType createLiquidType(String name, int tint, ResourceLocation overlay,
+                                              int density, int viscosity) {
         String descId = "fluid." + CreateNuclearPower.MOD_ID + "." + name;
         return new FluidType(FluidType.Properties.create()
                 .descriptionId(descId)
-                .density(overlay == null ? 1200 : 1000)
-                .viscosity(overlay == null ? 1200 : 1000)
+                .density(density)
+                .viscosity(viscosity)
                 .temperature(300)
         ) {
             @Override

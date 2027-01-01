@@ -200,7 +200,7 @@ public class ReactionChamberGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)
-    public static void cappedConcentrationKinetics(GameTestHelper helper) {
+    public static void uncappedConcentrationKinetics(GameTestHelper helper) {
         ReactionChamberBlockEntity chamber = placeChamber(helper);
         ResourceLocation id = id("gametest_cap");
         ReactionChamberRecipe recipe = new ReactionChamberRecipe(id, List.of(),
@@ -210,14 +210,15 @@ public class ReactionChamberGameTests {
         try {
             fill(chamber, Fluids.WATER, 20000);
             tick(chamber);
-            assertEquals(19800, fluidAmount(chamber, Fluids.WATER), "water after 1 tick");
-            assertEquals(200, fluidAmount(chamber, Fluids.LAVA), "lava after 1 tick");
-            assertNear(0.2, extent(chamber, id), 1.0e-6, "capped extent after 1 tick");
-            assertRateOnly(chamber, 0.2);
+            assertEquals(19000, fluidAmount(chamber, Fluids.WATER), "water after 1 tick");
+            assertEquals(1000, fluidAmount(chamber, Fluids.LAVA), "lava after 1 tick");
+            assertNear(1.0, extent(chamber, id), 1.0e-6, "uncapped extent after 1 tick");
+            assertRateOnly(chamber, 0.95);
             tick(chamber);
-            assertEquals(19600, fluidAmount(chamber, Fluids.WATER), "water after 2 ticks");
-            assertEquals(400, fluidAmount(chamber, Fluids.LAVA), "lava after 2 ticks");
-            assertRateOnly(chamber, 0.2);
+            assertEquals(18050, fluidAmount(chamber, Fluids.WATER), "water after 2 ticks");
+            assertEquals(1950, fluidAmount(chamber, Fluids.LAVA), "lava after 2 ticks");
+            assertNear(1.95, extent(chamber, id), 1.0e-6, "uncapped extent after 2 ticks");
+            assertRateOnly(chamber, 0.9025);
             helper.succeed();
         } finally {
             swapRecipes(previous);

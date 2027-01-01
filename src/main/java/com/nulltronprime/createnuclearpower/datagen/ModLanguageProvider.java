@@ -144,6 +144,30 @@ public class ModLanguageProvider extends LanguageProvider {
         add("fluid.create_nuclear_power.sulfuric_acid", "Sulfuric Acid");
         add("fluid.create_nuclear_power.nitric_acid", "Nitric Acid");
         add("fluid.create_nuclear_power.distilled_water", "Distilled Water");
+        add("fluid.create_nuclear_power.water_vapor_gas", "Water Vapor");
+        add("fluid.create_nuclear_power.distilled_water_gas", "Distilled Water Vapor");
+        add("fluid.create_nuclear_power.sulfuric_acid_gas", "Sulfuric Acid Vapor");
+        add("fluid.create_nuclear_power.nitric_acid_gas", "Nitric Acid Vapor");
+        add("fluid.create_nuclear_power.lava_gas", "Lava Gas");
+        add("fluid.create_nuclear_power.liquid_fluorine", "Liquid Fluorine");
+        add("fluid.create_nuclear_power.liquid_hydrogen", "Liquid Hydrogen");
+        add("fluid.create_nuclear_power.liquid_nitrogen", "Liquid Nitrogen");
+        add("fluid.create_nuclear_power.liquid_nitrogen_dioxide", "Liquid Nitrogen Dioxide");
+        add("fluid.create_nuclear_power.liquid_uranium_hexafluoride", "Liquid Uranium Hexafluoride");
+        add("fluid.create_nuclear_power.liquid_helium", "Liquid Helium");
+        add("fluid.create_nuclear_power.liquid_ammonia", "Liquid Ammonia");
+        add("fluid.create_nuclear_power.liquid_nitrogen_monoxide", "Liquid Nitrogen Monoxide");
+        add("fluid.create_nuclear_power.liquid_oxygen", "Liquid Oxygen");
+        add("fluid.create_nuclear_power.liquid_hydrogen_fluoride", "Liquid Hydrogen Fluoride");
+        add("fluid.create_nuclear_power.liquid_sulfur_dioxide", "Liquid Sulfur Dioxide");
+        add("fluid.create_nuclear_power.liquid_sulfur_trioxide", "Liquid Sulfur Trioxide");
+        add("create_nuclear_power.jei.phase_change", "Phase Change");
+        add("create_nuclear_power.jei.phase.vaporizes", "Vaporizes at %s °C at 2 kPa");
+        add("create_nuclear_power.jei.phase.condenses", "Condenses below %s °C at 2 kPa");
+        add("create_nuclear_power.jei.freezing", "Freezing");
+        add("create_nuclear_power.jei.phase.freezes", "Freezes at or below %s °C");
+        add("create_nuclear_power.jei.melting", "Melting");
+        add("create_nuclear_power.jei.phase.melts", "Melts above %s °C");
 
         add("fluid.create_nuclear_power.gas", "Gas");
 

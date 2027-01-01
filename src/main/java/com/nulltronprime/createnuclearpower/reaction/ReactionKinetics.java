@@ -8,8 +8,6 @@ public final class ReactionKinetics {
 
     public static final double REFERENCE_TEMPERATURE_K = 298.15;
     public static final double REFERENCE_PRESSURE_KPA = 101.325;
-    public static final double MAX_CONCENTRATION_FACTOR = 4.0;
-    public static final double MAX_TEMPERATURE_FACTOR = 64.0;
     public static final double DEFAULT_ACTIVATION_ENERGY_KJ = 50.0;
 
     private static final double GAS_CONSTANT = 8.314462618;
@@ -23,26 +21,33 @@ public final class ReactionKinetics {
     }
 
     public static double multiplyConcentration(double current, double activity, double order) {
-        if (!Double.isFinite(current) || current >= MAX_CONCENTRATION_FACTOR)
-            return MAX_CONCENTRATION_FACTOR;
         if (order <= 0.0)
             return current;
         double factor = Math.pow(Math.max(0.0, activity), order);
-        if (!Double.isFinite(factor))
-            return MAX_CONCENTRATION_FACTOR;
+        if (current == 0.0)
+            return 0.0;
+        if (!Double.isFinite(current) || !Double.isFinite(factor))
+            return Double.POSITIVE_INFINITY;
         double result = current * factor;
-        if (!Double.isFinite(result) || result >= MAX_CONCENTRATION_FACTOR)
-            return MAX_CONCENTRATION_FACTOR;
-        return result;
+        return Double.isNaN(result) ? Double.POSITIVE_INFINITY : result;
     }
 
     public static double temperatureFactor(ReactionChamberRecipe recipe, double temperatureK) {
         double temperature = Math.max(1.0, temperatureK);
         double exponent = -recipe.getActivationEnergyKj() * CNPConfig.SERVER.activationEnergyScale.get()
                 * 1000.0 / GAS_CONSTANT
-                * (1.0 / temperature - 1.0 / REFERENCE_TEMPERATURE_K);
+                * (1.0 / temperature - 1.0 / arrheniusReferenceTemperatureK(recipe));
         exponent = Math.max(-MAX_EXPONENT, Math.min(MAX_EXPONENT, exponent));
-        return Math.min(MAX_TEMPERATURE_FACTOR, Math.exp(exponent));
+        return Math.exp(exponent);
+    }
+
+    public static double arrheniusReferenceTemperatureK(ReactionChamberRecipe recipe) {
+        if (!recipe.hasThermodynamicData() || recipe.requiresExternalWork()
+                || recipe.getReactionEnthalpyKjPerBatch() <= 0.0)
+            return REFERENCE_TEMPERATURE_K;
+        double transition = ReactionThermodynamics.standardTransitionTemperatureK(recipe);
+        return Double.isFinite(transition) && transition > REFERENCE_TEMPERATURE_K
+                ? transition : REFERENCE_TEMPERATURE_K;
     }
 
     public static double gasOrder(ReactionChamberRecipe recipe) {
@@ -85,8 +90,8 @@ public final class ReactionKinetics {
 
     public static double rate(ReactionChamberRecipe recipe, double concentrationFactor, double temperatureK,
                               double pressureFactor) {
-        double capped = Math.min(MAX_CONCENTRATION_FACTOR, Math.max(0.0, concentrationFactor));
-        return baseRate(recipe) * capped * temperatureFactor(recipe, temperatureK) * pressureFactor;
+        return baseRate(recipe) * Math.max(0.0, concentrationFactor)
+                * temperatureFactor(recipe, temperatureK) * pressureFactor;
     }
 
     public static double hypotheticalRate(ReactionChamberRecipe recipe, double temperatureK, double pressureKpa) {

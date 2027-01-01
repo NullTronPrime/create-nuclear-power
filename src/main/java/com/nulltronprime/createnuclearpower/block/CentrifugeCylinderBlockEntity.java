@@ -127,7 +127,7 @@ public class CentrifugeCylinderBlockEntity extends KineticBlockEntity
         }
         if (isController()) {
             heat.lookForBurners(level, worldPosition, 1, height);
-            if (heat.tick(level.getGameTime(), worldPosition, 1, height, gas.getFluid()))
+            if (heat.tick(level.getGameTime(), worldPosition, 1, height))
                 contentsChanged = true;
         }
         if (contentsChanged && level.getGameTime() % SYNC_INTERVAL == 0) {

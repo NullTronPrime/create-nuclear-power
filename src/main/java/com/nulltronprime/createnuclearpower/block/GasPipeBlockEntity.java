@@ -13,6 +13,8 @@ import java.util.List;
 
 public class GasPipeBlockEntity extends FluidPipeBlockEntity {
 
+    public static final float RATED_PRESSURE_KPA = 8.0f;
+
     public GasPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
     }

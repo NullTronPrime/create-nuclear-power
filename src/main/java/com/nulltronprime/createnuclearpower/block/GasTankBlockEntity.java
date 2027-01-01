@@ -4,6 +4,8 @@ import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.gas.GasPressureHandler;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
 import com.nulltronprime.createnuclearpower.gas.VesselBurst;
+import com.nulltronprime.createnuclearpower.gas.FluidThermal;
+import com.nulltronprime.createnuclearpower.phase.PhaseTable;
 import com.nulltronprime.createnuclearpower.heat.HeatVessel;
 import com.nulltronprime.createnuclearpower.heat.VesselHeat;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
@@ -19,6 +21,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -97,7 +100,8 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
     }
 
     protected VesselHeat createHeat() {
-        return new VesselHeat(this::onHeatChanged, this::getContentsCapacity);
+        return new VesselHeat(this::onHeatChanged, this::getContentsCapacity,
+                this::getThermalConductivityFactor);
     }
 
     private void onHeatChanged() {
@@ -113,6 +117,15 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
 
     private double getContentsCapacity() {
         return VesselHeat.capacityOf(tankInventory.getFluid());
+    }
+
+    private double getThermalConductivityFactor() {
+        double wall = Math.max(1, getTotalTankSize()) * VesselHeat.CAPACITY_PER_BLOCK;
+        FluidStack fluid = tankInventory.getFluid();
+        double capacity = VesselHeat.capacityOf(fluid);
+        if (capacity <= 0.0)
+            return 1.0;
+        return (wall + capacity * FluidThermal.relativeThermalConductivity(fluid)) / (wall + capacity);
     }
 
     public void shareHeat() {
@@ -185,7 +198,41 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
             heat.lookForBurners(level, worldPosition, width, height);
             if (heat.tick(level.getGameTime(), worldPosition, width, height, tankInventory.getFluid()))
                 sendData();
+            updatePhaseAndTemperature();
         }
+    }
+
+    private void updatePhaseAndTemperature() {
+        FluidStack held = tankInventory.getFluid();
+        if (held.isEmpty())
+            return;
+        boolean gas = ModFluidTags.isGas(held);
+        if (!gas)
+            GasThermal.setTemperatureK(held, heat.getKelvin());
+        double temperature = gas ? GasThermal.getTemperatureK(held) : heat.getKelvin();
+        if (!gas) {
+            var freeze = PhaseTable.freezing(held, temperature);
+            if (freeze.isPresent() && held.getAmount() >= 1000) {
+                int items = held.getAmount() / 1000;
+                Block.popResource(level, worldPosition, new ItemStack(freeze.get().solid(), items));
+                held.shrink(items * 1000);
+                tankInventory.setFluid(held.isEmpty() ? FluidStack.EMPTY : held);
+                updateGasState();
+                if (held.isEmpty())
+                    return;
+            }
+        }
+        double pressure = gas ? getGasHandler().getPressure() : 0.0;
+        var target = PhaseTable.transition(held, temperature, pressure);
+        if (target.isEmpty() || target.get() == held.getFluid())
+            return;
+        boolean targetGas = ModFluidTags.isGas(target.get());
+        if (gas && !targetGas
+                && held.getAmount() > getTotalTankSize() * FluidTankBlockEntity.getCapacityMultiplier())
+            return;
+        tankInventory.setFluid(GasThermal.withTemperature(
+                new FluidStack(target.get(), held.getAmount()), temperature));
+        updateGasState();
     }
 
     private void burst() {
@@ -255,7 +302,25 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
             public int fill(FluidStack resource, FluidAction action) {
                 return receiveHeat(resource, super.fill(resource, action), action);
             }
+
+            @Override
+            public FluidStack drain(int maxDrain, FluidAction action) {
+                syncLiquidTemperature();
+                return super.drain(maxDrain, action);
+            }
+
+            @Override
+            public FluidStack drain(FluidStack resource, FluidAction action) {
+                syncLiquidTemperature();
+                return super.drain(resource, action);
+            }
         };
+    }
+
+    private void syncLiquidTemperature() {
+        FluidStack held = tankInventory.getFluid();
+        if (!held.isEmpty() && !ModFluidTags.isGas(held))
+            GasThermal.setTemperatureK(held, heat.getKelvin());
     }
 
     private int receiveHeat(FluidStack resource, int filled, IFluidHandler.FluidAction action) {

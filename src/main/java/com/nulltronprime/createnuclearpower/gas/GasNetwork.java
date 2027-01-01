@@ -4,6 +4,7 @@ import com.nulltronprime.createnuclearpower.block.CentrifugeCylinderBlockEntity;
 import com.nulltronprime.createnuclearpower.block.CentrifugeManifoldBlockEntity;
 import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPipeBlock;
+import com.nulltronprime.createnuclearpower.block.GasPipeBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
@@ -50,7 +51,36 @@ public final class GasNetwork {
         Network network = networkAt(level, start);
         if (network == null || !start.equals(network.leader))
             return;
-        equalize(network.endpoints(level));
+        List<Endpoint> endpoints = network.endpoints(level);
+        if (network.pressureCheckDue(level.getGameTime())
+                && ruptureOverpressuredPipe(level, network, endpoints))
+            return;
+        equalize(endpoints);
+    }
+
+    private static boolean ruptureOverpressuredPipe(Level level, Network network, List<Endpoint> endpoints) {
+        float pressure = 0.0f;
+        long gasAmount = 0L;
+        for (Endpoint endpoint : endpoints) {
+            if (endpoint.kind == Kind.CREATIVE_TANK)
+                continue;
+            pressure = Math.max(pressure, endpoint.pressure());
+            gasAmount += endpoint.gasAmount();
+        }
+        float rating = GasPipeBlockEntity.RATED_PRESSURE_KPA;
+        if (pressure <= rating || network.pipes.isEmpty())
+            return false;
+        float chance = GasPressureHandler.ruptureChance(pressure, rating);
+        if (chance < 1.0f && level.random.nextFloat() >= chance)
+            return false;
+        List<BlockPos> pipes = new ArrayList<>(network.pipes);
+        BlockPos burst = pipes.get(level.random.nextInt(pipes.size()));
+        int amount = (int) Math.min(Integer.MAX_VALUE, Math.max(0L, gasAmount));
+        level.explode(null, burst.getX() + 0.5, burst.getY() + 0.5, burst.getZ() + 0.5,
+                GasPressureHandler.getRupturePower(amount), Level.ExplosionInteraction.BLOCK);
+        if (level.getBlockState(burst).getBlock() instanceof GasPipeBlock)
+            level.removeBlock(burst, false);
+        return true;
     }
 
     public static void tickPump(Level level, GasPumpBlockEntity pump) {
@@ -396,6 +426,7 @@ public final class GasNetwork {
         private final List<Port> ports;
         private final Map<ChunkPos, Boolean> chunks;
         private long checkedAt;
+        private long pressureCheckedAt = Long.MIN_VALUE;
 
         private Network(BlockPos leader, Set<BlockPos> pipes, List<Port> ports, Map<ChunkPos, Boolean> chunks,
                         long checkedAt) {
@@ -415,6 +446,13 @@ public final class GasNetwork {
                     return false;
             }
             checkedAt = now;
+            return true;
+        }
+
+        private boolean pressureCheckDue(long gameTime) {
+            if (pressureCheckedAt != Long.MIN_VALUE && gameTime - pressureCheckedAt < 20L)
+                return false;
+            pressureCheckedAt = gameTime;
             return true;
         }
 
@@ -452,6 +490,14 @@ public final class GasNetwork {
                 case GAS_TANK, CREATIVE_TANK -> ((GasTankBlockEntity) blockEntity).getGasHandler().getPressure();
                 case CHAMBER -> ((ReactionChamberBlockEntity) blockEntity).getPressure();
                 case CENTRIFUGE -> ((CentrifugeCylinderBlockEntity) blockEntity).getPressure();
+            };
+        }
+
+        private int gasAmount() {
+            return switch (kind) {
+                case GAS_TANK, CREATIVE_TANK -> ((GasTankBlockEntity) blockEntity).getGasHandler().getGasAmountMb();
+                case CHAMBER -> ((ReactionChamberBlockEntity) blockEntity).getTotalGasMb();
+                case CENTRIFUGE -> ((CentrifugeCylinderBlockEntity) blockEntity).getGas().getAmount();
             };
         }
 

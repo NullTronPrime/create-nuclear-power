@@ -35,14 +35,20 @@ public interface HeatSource {
     }
 
     static double warm(List<HeatSource> sources, double kelvin, double capacity, int ticks) {
+        return warm(sources, kelvin, capacity, ticks, 1.0);
+    }
+
+    static double warm(List<HeatSource> sources, double kelvin, double capacity, int ticks,
+                       double conductivityFactor) {
         int count = sources.size();
         double[] targets = new double[count];
         double[] left = new double[count];
         double[] given = new double[count];
+        double factor = Double.isFinite(conductivityFactor) ? Math.max(0.0, conductivityFactor) : 1.0;
         for (int i = 0; i < count; i++) {
             HeatSource source = sources.get(i);
             targets[i] = source.isRemoved() ? 0.0 : source.getTargetKelvin();
-            left[i] = targets[i] > kelvin ? source.offerHeat(ticks) : 0.0;
+            left[i] = targets[i] > kelvin ? source.offerHeat(ticks) * factor : 0.0;
         }
         while (true) {
             double nearest = Double.POSITIVE_INFINITY;

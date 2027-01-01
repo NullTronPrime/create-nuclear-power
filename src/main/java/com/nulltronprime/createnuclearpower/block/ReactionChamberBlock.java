@@ -2,6 +2,7 @@ package com.nulltronprime.createnuclearpower.block;
 
 import com.mojang.serialization.MapCodec;
 import com.nulltronprime.createnuclearpower.item.GasBucketItem;
+import com.nulltronprime.createnuclearpower.phase.PhaseTable;
 import com.nulltronprime.createnuclearpower.reaction.ReactionChamberRecipes;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
 import com.nulltronprime.createnuclearpower.heat.HeatVessel;
@@ -134,7 +135,7 @@ public class ReactionChamberBlock extends Block implements IWrenchable, IBE<Reac
         if (stack.isEmpty() || stack.getItem() instanceof GasBucketItem)
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
-        if (ReactionChamberRecipes.isItemInput(stack)) {
+        if (ReactionChamberRecipes.isItemInput(stack) || PhaseTable.isSolidPhaseItem(stack)) {
             return onBlockEntityUseItemOn(level, pos, chamber -> {
                 ReactionChamberBlockEntity controller = chamber.getControllerBE();
                 if (controller == null)

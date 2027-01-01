@@ -11,6 +11,11 @@
         "create_nuclear_power:oxygen_gas",
         "create_nuclear_power:hydrogen_fluoride_gas",
         "create_nuclear_power:sulfur_dioxide_gas",
-        "create_nuclear_power:sulfur_trioxide_gas"
+        "create_nuclear_power:sulfur_trioxide_gas",
+        "create_nuclear_power:water_vapor_gas",
+        "create_nuclear_power:distilled_water_gas",
+        "create_nuclear_power:sulfuric_acid_gas",
+        "create_nuclear_power:nitric_acid_gas",
+        "create_nuclear_power:lava_gas"
     ]
 }

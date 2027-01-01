@@ -17,6 +17,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -129,13 +130,13 @@ public class ReactionChamberRenderer extends SafeBlockEntityRenderer<ReactionCha
                                   float yBottom, float height) {
         float yTop = yBottom + height;
 
-        int color = itemColor(stack);
+        boolean blockTexture = stack.getItem() instanceof BlockItem;
+        TextureAtlasSprite sprite = blockTexture ? bedSprite(stack)
+                : Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(DUST_TEXTURE);
+        int color = blockTexture ? 0xFFFFFF : averageColor(stack);
         float red = ((color >> 16) & 0xFF) / 255f;
         float green = ((color >> 8) & 0xFF) / 255f;
         float blue = (color & 0xFF) / 255f;
-
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(DUST_TEXTURE);
         VertexConsumer consumer = buffer.getBuffer(RenderType.entityCutoutNoCull(InventoryMenu.BLOCK_ATLAS));
         PoseStack.Pose pose = ms.last();
 
@@ -227,8 +228,12 @@ public class ReactionChamberRenderer extends SafeBlockEntityRenderer<ReactionCha
                 .setNormal(pose, normalX, normalY, normalZ);
     }
 
-    private static int itemColor(ItemStack stack) {
-        return averageColor(stack);
+    private static TextureAtlasSprite bedSprite(ItemStack stack) {
+        Minecraft minecraft = Minecraft.getInstance();
+        BakedModel model = minecraft.getItemRenderer().getModel(stack, minecraft.level, null, 0);
+        TextureAtlasSprite sprite = model.getParticleIcon(ModelData.EMPTY);
+        return sprite != null ? sprite
+                : minecraft.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(DUST_TEXTURE);
     }
 
     private static int averageColor(ItemStack stack) {

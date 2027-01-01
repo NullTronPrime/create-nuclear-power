@@ -7,6 +7,7 @@ import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
 import com.nulltronprime.createnuclearpower.block.TestHeaterBlockEntity;
 import com.nulltronprime.createnuclearpower.gas.GasNetwork;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
+import com.nulltronprime.createnuclearpower.gas.FluidThermal;
 import com.nulltronprime.createnuclearpower.heat.BurnerHeat;
 import com.nulltronprime.createnuclearpower.heat.HeatVessel;
 import com.nulltronprime.createnuclearpower.heat.VesselHeat;
@@ -119,10 +120,10 @@ public class VesselHeatGameTests {
         ReactionChamberBlockEntity cold = place(helper, 3, 1, ModBlocks.REACTION_CHAMBER.get());
         hot.getHeat().setKelvin(573.15);
         for (ReactionChamberBlockEntity chamber : List.of(hot, cold)) {
-            fill(chamber.getGasHandler(), ModFluids.SULFUR_DIOXIDE_GAS.get(), 20000);
-            fill(chamber.getGasHandler(), ModFluids.OXYGEN_GAS.get(), 10000);
+            fill(chamber.getGasHandler(), ModFluids.SULFUR_DIOXIDE_GAS.get(), 1000);
+            fill(chamber.getGasHandler(), ModFluids.OXYGEN_GAS.get(), 500);
         }
-        helper.startSequence().thenIdle(20).thenExecute(() -> {
+        helper.startSequence().thenIdle(10).thenExecute(() -> {
             int hotProduct = amount(hot, ModFluids.SULFUR_TRIOXIDE_GAS.get());
             int coldProduct = amount(cold, ModFluids.SULFUR_TRIOXIDE_GAS.get());
             if (coldProduct <= 0 || hotProduct < coldProduct * 5)
@@ -131,16 +132,53 @@ public class VesselHeatGameTests {
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)
-    public static void temperatureFactorIsScaledAndCapped(GameTestHelper helper) {
+    public static void temperatureFactorIsScaledWithoutGameplayCap(GameTestHelper helper) {
         for (ReactionChamberRecipe recipe : ReactionChamberRecipes.getRecipes())
-            assertNear(1.0, ReactionKinetics.temperatureFactor(recipe, AMBIENT), 0.0, recipe.getId() + " at 25 C");
+            assertNear(1.0, ReactionKinetics.temperatureFactor(recipe,
+                            ReactionKinetics.arrheniusReferenceTemperatureK(recipe)), 0.0,
+                    recipe.getId() + " at its reference temperature");
         ReactionChamberRecipe strong = recipe(150.0);
-        assertNear(64.0, ReactionKinetics.temperatureFactor(strong, 573.15), 1.0e-9, "cap");
+        assertNear(AMBIENT, ReactionKinetics.arrheniusReferenceTemperatureK(strong), 0.0,
+                "a recipe without high-temperature thermodynamics");
+        assertNear(77.8588279, ReactionKinetics.temperatureFactor(strong, 573.15), 1.0e-4,
+                "heating past the former 64x cap");
         assertNear(6.2, ReactionKinetics.temperatureFactor(strong, 373.15), 0.05, "150 kJ at 100 C");
         assertNear(3.2, ReactionKinetics.temperatureFactor(recipe(40.0), 573.15), 0.05, "40 kJ at 300 C");
         assertNear(0.65, ReactionKinetics.temperatureFactor(recipe(40.0), 253.15), 0.01, "40 kJ at -20 C");
-        assertNear(64.0, ReactionKinetics.temperatureFactor(recipe(-150.0), 100.0), 1.0e-9, "cap when cold");
+        assertNear(64674796.3556, ReactionKinetics.temperatureFactor(recipe(-150.0), 100.0), 1.0e-3,
+                "cold negative activation without the former 64x cap");
+
+        ReactionChamberRecipe calcination = recipeByName("uranium_trioxide");
+        double calcinationReference = ReactionKinetics.arrheniusReferenceTemperatureK(calcination);
+        assertNear(ReactionThermodynamics.standardTransitionTemperatureK(calcination),
+                calcinationReference, 1.0e-9, "high-temperature-only calcination reference");
+        assertNear(1.0, ReactionKinetics.temperatureFactor(calcination, calcinationReference), 1.0e-9,
+                "calcination at its onset");
+        assertNear(1.1994, ReactionKinetics.temperatureFactor(calcination, 500.0), 0.002,
+                "calcination just above its onset");
+        if (ReactionThermodynamics.standardForwardFactor(calcination, calcinationReference * 1.001) <= 0.0)
+            throw new GameTestAssertException("Calcination should still proceed above its onset");
+
+        ReactionChamberRecipe nitrogenOxide = recipeByName("nitrogen_monoxide_from_elements");
+        double nitrogenOxideReference = ReactionKinetics.arrheniusReferenceTemperatureK(nitrogenOxide);
+        assertNear(ReactionThermodynamics.standardTransitionTemperatureK(nitrogenOxide),
+                nitrogenOxideReference, 1.0e-9, "very-high-temperature reaction reference");
+        assertNear(1.0, ReactionKinetics.temperatureFactor(nitrogenOxide, nitrogenOxideReference), 1.0e-9,
+                "nitrogen oxide formation at its onset");
+        if (ReactionKinetics.temperatureFactor(nitrogenOxide, 8000.0) > 1.05)
+            throw new GameTestAssertException("A high-temperature reaction accelerated insanely above its onset");
+
+        assertNear(AMBIENT, ReactionKinetics.arrheniusReferenceTemperatureK(
+                recipeByName("nitrogen_dioxide")), 0.0, "room-temperature exothermic oxidation reference");
+        assertNear(AMBIENT, ReactionKinetics.arrheniusReferenceTemperatureK(
+                recipeByName("fluorine_electrolysis")), 0.0, "externally driven reaction reference");
         helper.succeed();
+    }
+
+    private static ReactionChamberRecipe recipeByName(String path) {
+        return ReactionChamberRecipes.getRecipes().stream()
+                .filter(recipe -> recipe.getId().getPath().equals(path))
+                .findFirst().orElseThrow();
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)
@@ -189,7 +227,68 @@ public class VesselHeatGameTests {
         tank.getTankInventory().fill(new FluidStack(Fluids.LAVA, 1000), IFluidHandler.FluidAction.SIMULATE);
         assertNear(AMBIENT, tank.getHeat().getKelvin(), 0.0, "a simulated fill changes nothing");
         fill(tank.getTankInventory(), Fluids.LAVA, 5000);
-        assertNear((AMBIENT + 1300.0) / 2.0, tank.getHeat().getKelvin(), 1.0e-9, "lava heats the tank");
+        double lavaCapacity = VesselHeat.capacityOf(new FluidStack(Fluids.LAVA, 5000));
+        assertNear((10.0 * AMBIENT + 1300.0 * lavaCapacity) / (10.0 + lavaCapacity),
+                tank.getHeat().getKelvin(), 1.0e-9, "lava heats the tank by its own heat capacity");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void specificHeatDrivesVesselAndGasCapacities(GameTestHelper helper) {
+        assertNear(4184.0, FluidThermal.specificHeatJPerKgK(new FluidStack(Fluids.WATER, 1000)),
+                1.0e-9, "water specific heat");
+        assertNear(4184.0, FluidThermal.specificHeatJPerKgK(
+                        new FluidStack(ModFluids.DISTILLED_WATER.get(), 1000)),
+                1.0e-9, "distilled water specific heat");
+        assertNear(1380.0, FluidThermal.specificHeatJPerKgK(
+                        new FluidStack(ModFluids.SULFURIC_ACID.get(), 1000)),
+                1.0e-9, "sulfuric acid specific heat");
+        assertNear(1720.0, FluidThermal.specificHeatJPerKgK(
+                        new FluidStack(ModFluids.NITRIC_ACID.get(), 1000)),
+                1.0e-9, "nitric acid specific heat");
+        assertNear(1000.0, FluidThermal.specificHeatJPerKgK(new FluidStack(Fluids.LAVA, 1000)),
+                1.0e-9, "lava specific heat");
+
+        FluidStack water = new FluidStack(Fluids.WATER, 1000);
+        FluidStack distilled = new FluidStack(ModFluids.DISTILLED_WATER.get(), 1000);
+        FluidStack sulfuric = new FluidStack(ModFluids.SULFURIC_ACID.get(), 1000);
+        FluidStack nitric = new FluidStack(ModFluids.NITRIC_ACID.get(), 1000);
+        FluidStack nitrogen = new FluidStack(ModFluids.NITROGEN_GAS.get(), 1000);
+        FluidStack helium = new FluidStack(ModFluids.HELIUM_GAS.get(), 1000);
+        FluidStack sulfurDioxide = new FluidStack(ModFluids.SULFUR_DIOXIDE_GAS.get(), 1000);
+        double waterCapacity = VesselHeat.capacityOf(water);
+        assertNear(VesselHeat.CAPACITY_PER_LIQUID_MB * 1000.0, waterCapacity, 1.0e-9,
+                "water reference capacity");
+        assertNear(waterCapacity, VesselHeat.capacityOf(distilled), 1.0e-9, "distilled water capacity");
+        double sulfuricCapacity = VesselHeat.capacityOf(sulfuric);
+        double nitricCapacity = VesselHeat.capacityOf(nitric);
+        if (!(sulfuricCapacity < nitricCapacity && nitricCapacity < waterCapacity))
+            throw new GameTestAssertException("Liquid capacities did not follow specific heat");
+        assertNear(waterCapacity * FluidThermal.liquidHeatCapacityJPerK(sulfuric)
+                        / FluidThermal.liquidHeatCapacityJPerK(water),
+                sulfuricCapacity, 1.0e-9, "sulfuric acid capacity ratio");
+
+        double nitrogenCapacity = VesselHeat.gasCapacityOf(nitrogen);
+        assertNear(VesselHeat.CAPACITY_PER_GAS_MB * 1000.0, nitrogenCapacity, 1.0e-9,
+                "diatomic nitrogen reference capacity");
+        assertNear(nitrogenCapacity * 0.6, VesselHeat.gasCapacityOf(helium), 1.0e-9,
+                "monatomic helium capacity");
+        assertNear(nitrogenCapacity * 1.2, VesselHeat.gasCapacityOf(sulfurDioxide), 1.0e-9,
+                "polyatomic sulfur dioxide capacity");
+        assertNear(0.0, VesselHeat.capacityOf(nitrogen), 1.0e-9, "gas in the liquid term");
+        assertNear(0.0, VesselHeat.gasCapacityOf(water), 1.0e-9, "liquid in the gas term");
+        FluidStack hydrogen = new FluidStack(ModFluids.HYDROGEN_GAS.get(), 1000);
+        assertNear(1.0, FluidThermal.relativeThermalConductivity(nitrogen), 1.0e-9,
+                "nitrogen conductivity reference");
+        double hydrogenConductivity = FluidThermal.relativeThermalConductivity(hydrogen);
+        double sulfurDioxideConductivity = FluidThermal.relativeThermalConductivity(sulfurDioxide);
+        if (!(hydrogenConductivity > 1.0 && sulfurDioxideConductivity < 1.0))
+            throw new GameTestAssertException("Gas conductivities did not differ around the nitrogen reference");
+        double waterConductivity = FluidThermal.relativeThermalConductivity(water);
+        double sulfuricConductivity = FluidThermal.relativeThermalConductivity(sulfuric);
+        double nitricConductivity = FluidThermal.relativeThermalConductivity(nitric);
+        if (!(sulfuricConductivity < nitricConductivity && nitricConductivity < waterConductivity))
+            throw new GameTestAssertException("Liquid conductivities did not follow the material table");
         helper.succeed();
     }
 
@@ -339,20 +438,17 @@ public class VesselHeatGameTests {
         assertNear(25.0, heater.getCelsius(), 0.0, "not a number");
         new SetTestHeaterPayload(pos, 1.0e9f).apply(player);
         assertNear(TestHeaterBlockEntity.MAX_CELSIUS, heater.getCelsius(), 0.0, "upper limit");
-        new SetTestHeaterPayload(pos, 300f).apply(player);
-        for (HeatVessel vessel : List.of(chamber, tank)) {
-            assertNear(AMBIENT, vessel.getHeat().getKelvin(), 0.0, "before heating");
-        }
         heater.heatNeighbours();
-        assertNear(AMBIENT + 10.0, chamber.getHeat().getKelvin(), 1.0e-6, "chamber warms step by step");
-        assertNear(AMBIENT + 10.0, tank.getHeat().getKelvin(), 1.0e-6, "tank warms step by step");
-        for (int i = 0; i < 40; i++)
-            heater.heatNeighbours();
+        assertNear(TestHeaterBlockEntity.MAX_CELSIUS + VesselHeat.CELSIUS_OFFSET,
+                chamber.getHeat().getKelvin(), 1.0e-6, "heater reaches its high setpoint in one interval");
+        assertNear(TestHeaterBlockEntity.MAX_CELSIUS + VesselHeat.CELSIUS_OFFSET,
+                tank.getHeat().getKelvin(), 1.0e-6, "heater has no per-tick rate cap");
+        new SetTestHeaterPayload(pos, 300f).apply(player);
+        heater.heatNeighbours();
         assertNear(573.15, chamber.getHeat().getKelvin(), 1.0e-3, "chamber stops at the target");
         assertNear(573.15, tank.getHeat().getKelvin(), 1.0e-3, "tank stops at the target");
         new SetTestHeaterPayload(pos, 0f).apply(player);
-        for (int i = 0; i < 40; i++)
-            heater.heatNeighbours();
+        heater.heatNeighbours();
         assertNear(273.15, chamber.getHeat().getKelvin(), 1.0e-3, "a cold heater cools");
         helper.succeed();
     }
@@ -414,18 +510,22 @@ public class VesselHeatGameTests {
         VesselHeat heat = new VesselHeat(() -> {
         }, () -> 0.0);
         heat.setKelvin(600.0);
-        double energy = 10.0 * 600.0 + 10.0 * 300.0 + 5.0 * 900.0;
+        double nitrogenCapacity = VesselHeat.gasCapacityOf(nitrogen);
+        double heliumCapacity = VesselHeat.gasCapacityOf(helium);
+        double energy = 10.0 * 600.0 + nitrogenCapacity * 300.0 + heliumCapacity * 900.0;
+        double finalTemperature = energy / (10.0 + nitrogenCapacity + heliumCapacity);
         for (int i = 1; i <= 200; i++) {
             heat.driveToward(heat.getKelvin(), 0.0);
             heat.tick(i * 10L, BlockPos.ZERO, 1, 1, nitrogen, helium);
-            if (i == 1 && (GasThermal.getTemperatureK(nitrogen) < 301.0 || GasThermal.getTemperatureK(nitrogen) > 400.0))
+            if (i == 1 && (GasThermal.getTemperatureK(nitrogen) <= 300.0
+                    || GasThermal.getTemperatureK(nitrogen) >= finalTemperature))
                 throw new GameTestAssertException("The gas should follow slowly, got " + GasThermal.getTemperatureK(nitrogen));
-            assertNear(energy, 10.0 * heat.getKelvin() + 10.0 * GasThermal.getTemperatureK(nitrogen)
-                    + 5.0 * GasThermal.getTemperatureK(helium), 1.0e-6, "total heat");
+            assertNear(energy, 10.0 * heat.getKelvin() + nitrogenCapacity * GasThermal.getTemperatureK(nitrogen)
+                    + heliumCapacity * GasThermal.getTemperatureK(helium), 1.0e-6, "total heat");
         }
         for (double kelvin : new double[]{heat.getKelvin(), GasThermal.getTemperatureK(nitrogen),
                 GasThermal.getTemperatureK(helium)})
-            assertNear(energy / 25.0, kelvin, 0.01, "shared temperature");
+            assertNear(finalTemperature, kelvin, 0.01, "shared temperature");
         boolean sent = false;
         for (int i = 201; i <= 4000; i++)
             sent = heat.tick(i * 10L, BlockPos.ZERO, 1, 1, nitrogen, helium);
@@ -439,6 +539,7 @@ public class VesselHeatGameTests {
     public static void blazeBurnersHeatEveryVessel(GameTestHelper helper) {
         Block[] blocks = {ModBlocks.GAS_TANK.get(), ModBlocks.REACTION_CHAMBER.get(), ModBlocks.CENTRIFUGE_CYLINDER.get()};
         List<BlockEntity> vessels = new ArrayList<>();
+        double[] heated = new double[blocks.length];
         for (int i = 0; i < blocks.length; i++) {
             BlockEntity vessel = place(helper, 1 + 2 * i, 1, blocks[i]);
             IFluidHandler handler = vessel instanceof CentrifugeCylinderBlockEntity cylinder
@@ -456,30 +557,49 @@ public class VesselHeatGameTests {
                         new ItemStack(Items.COAL), false, false, false);
             }
         }).thenIdle(150).thenExecute(() -> {
-            for (BlockEntity vessel : vessels) {
-                assertNear(BurnerHeat.KINDLED_K, heat(vessel).getKelvin(), 1.0, "vessel over a burner");
+            for (int i = 0; i < vessels.size(); i++) {
+                BlockEntity vessel = vessels.get(i);
+                heated[i] = heat(vessel).getKelvin();
+                if (heated[i] <= 383.15)
+                    throw new GameTestAssertException("A kindled burner stopped at its former temperature");
                 FluidStack held = vessel instanceof CentrifugeCylinderBlockEntity cylinder ? cylinder.getGas()
                         : handler(vessel).getFluidInTank(0);
-                assertNear(BurnerHeat.KINDLED_K, GasThermal.getTemperatureK(held), 1.0, "gas over a burner");
+                if (vessel instanceof CentrifugeCylinderBlockEntity)
+                    assertNear(AMBIENT, GasThermal.getTemperatureK(held), 0.0,
+                            "centrifuge preserves the gas temperature while its casing is heated");
+                else
+                    assertNear(heated[i], GasThermal.getTemperatureK(held), 12.0, "gas over a burner");
             }
             for (int i = 0; i < blocks.length; i++)
                 helper.setBlock(1 + 2 * i, 1, 2, Blocks.AIR);
         }).thenIdle(60).thenExecute(() -> {
-            for (BlockEntity vessel : vessels) {
-                if (heat(vessel).getKelvin() > BurnerHeat.KINDLED_K - 3.0)
+            for (int i = 0; i < vessels.size(); i++) {
+                if (heat(vessels.get(i)).getKelvin() > heated[i] - 1.0)
                     throw new GameTestAssertException("Still heated without a burner");
             }
         }).thenSucceed();
     }
 
     @GameTest(template = "empty", timeoutTicks = 40)
-    public static void burnersStopAtTheirOwnTemperature(GameTestHelper helper) {
+    public static void burnersKeepHeatingPastTheirFormerTargets(GameTestHelper helper) {
         double kelvin = AMBIENT;
         for (int i = 0; i < 100; i++)
             kelvin = new BurnerHeat(1, 1, 0).warm(kelvin, 10.0, 10);
-        assertNear(BurnerHeat.SEETHING_K, kelvin, 0.0, "the hottest burner decides");
+        assertNear(AMBIENT + 3000.0, kelvin, 1.0e-9, "both burners add power without a temperature cap");
         assertNear(AMBIENT + 40.0, new BurnerHeat(0, 0, 1).warm(AMBIENT, 10.0, 10), 1.0e-9, "power of one burner");
-        assertNear(900.0, new BurnerHeat(0, 0, 1).warm(900.0, 10.0, 10), 0.0, "a burner never cools");
+        assertNear(940.0, new BurnerHeat(0, 0, 1).warm(900.0, 10.0, 10), 0.0,
+                "a nuclear burner also heats a hot vessel");
+        assertNear(AMBIENT + 20.0, new BurnerHeat(0, 0, 1).warm(AMBIENT, 10.0, 10, 0.5),
+                1.0e-9, "thermal conductivity scales heating");
+        assertNear(20040.0, new BurnerHeat(0, 0, 1).warm(20000.0, 10.0, 10), 0.0,
+                "burners continue above the former temperature ceiling");
+        VesselHeat uncapped = new VesselHeat(() -> {
+        }, () -> 0.0);
+        uncapped.setKelvin(20000.0);
+        assertNear(20000.0, uncapped.getKelvin(), 0.0, "vessel temperature ceiling");
+        FluidStack hotGas = GasThermal.withTemperature(
+                new FluidStack(ModFluids.NITROGEN_GAS.get(), 1000), 20000.0);
+        assertNear(20000.0, GasThermal.getTemperatureK(hotGas), 0.0, "gas temperature ceiling");
         helper.succeed();
     }
 

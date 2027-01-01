@@ -8,9 +8,6 @@ import net.minecraft.world.level.Level;
 public record BurnerHeat(int kindled, int seething, int nuclear) {
 
     public static final BurnerHeat NONE = new BurnerHeat(0, 0, 0);
-    public static final double KINDLED_K = 373.15;
-    public static final double SEETHING_K = 473.15;
-    public static final double NUCLEAR_K = 673.15;
     public static final double KINDLED_POWER = 10.0;
     public static final double SEETHING_POWER = 20.0;
     public static final double NUCLEAR_POWER = 40.0;
@@ -46,12 +43,14 @@ public record BurnerHeat(int kindled, int seething, int nuclear) {
     }
 
     public double warm(double kelvin, double capacity, int ticks) {
-        double warmed = step(kelvin, KINDLED_K, kindled * KINDLED_POWER * ticks / capacity);
-        warmed = step(warmed, SEETHING_K, seething * SEETHING_POWER * ticks / capacity);
-        return step(warmed, NUCLEAR_K, nuclear * NUCLEAR_POWER * ticks / capacity);
+        return warm(kelvin, capacity, ticks, 1.0);
     }
 
-    private static double step(double kelvin, double target, double rise) {
-        return kelvin >= target ? kelvin : Math.min(target, kelvin + rise);
+    public double warm(double kelvin, double capacity, int ticks, double conductivityFactor) {
+        if (!Double.isFinite(capacity) || capacity <= 0.0)
+            return kelvin;
+        double power = kindled * KINDLED_POWER + seething * SEETHING_POWER + nuclear * NUCLEAR_POWER;
+        double factor = Double.isFinite(conductivityFactor) ? Math.max(0.0, conductivityFactor) : 1.0;
+        return kelvin + power * ticks * factor / capacity;
     }
 }

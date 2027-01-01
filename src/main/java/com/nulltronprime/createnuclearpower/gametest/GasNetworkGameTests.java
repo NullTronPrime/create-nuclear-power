@@ -3,6 +3,7 @@ package com.nulltronprime.createnuclearpower.gametest;
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
 import com.nulltronprime.createnuclearpower.block.CentrifugeCylinderBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPipeBlock;
+import com.nulltronprime.createnuclearpower.block.GasPipeBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
@@ -208,6 +209,46 @@ public class GasNetworkGameTests {
         assertNear(1.3f, GasPressureHandler.getRupturePower(300000), 1.0e-5f, "one full block");
         assertNear(25.0f, GasPressureHandler.getRupturePower(1215000000), 1.0e-5f, "largest full tank");
         assertNear(25.0f, GasPressureHandler.getRupturePower(Integer.MAX_VALUE), 1.0e-5f, "largest amount");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void gasPipesAreRatedForEightKpaAndBurstAboveIt(GameTestHelper helper) {
+        assertNear(8.0f, GasPipeBlockEntity.RATED_PRESSURE_KPA, 1.0e-6f, "gas pipe rating");
+        assertNear(0.0f, GasPressureHandler.ruptureChance(8.0f, 8.0f), 0.0f, "at the rating");
+        assertNear(0.05f, GasPressureHandler.ruptureChance(16.0f, 8.0f), 1.0e-9f, "double the rating");
+        if (GasPressureHandler.ruptureChance(200.0f, 8.0f) < 1.0f)
+            throw new GameTestAssertException("High overpressure should make rupture certain");
+
+        helper.setBlock(1, 1, 1, ModBlocks.CENTRIFUGE_CYLINDER.get());
+        CentrifugeCylinderBlockEntity centrifuge = helper.getBlockEntity(new BlockPos(1, 1, 1));
+        CompoundTag saved = centrifuge.saveWithoutMetadata(helper.getLevel().registryAccess());
+        saved.put("Gas", new FluidStack(ModFluids.HYDROGEN_GAS.get(), 200000)
+                .save(helper.getLevel().registryAccess()));
+        centrifuge.loadWithComponents(saved, helper.getLevel().registryAccess());
+        assertNear(200.0f, centrifuge.getPressure(), 1.0e-3f, "centrifuge overpressure");
+        placeWestEastPipe(helper, 2, 1, 1);
+        BlockPos pipe = helper.absolutePos(new BlockPos(2, 1, 1));
+        GasNetwork.tickPipe(helper.getLevel(), pipe);
+        if (helper.getLevel().getBlockState(pipe).getBlock() instanceof GasPipeBlock)
+            throw new GameTestAssertException("A gas pipe survived certain rupture above 8 kPa");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty", timeoutTicks = 40)
+    public static void creativeGasSourceDoesNotInstantlyBurstPipes(GameTestHelper helper) {
+        helper.setBlock(1, 1, 1, ModBlocks.CREATIVE_GAS_TANK.get());
+        placeWestEastPipe(helper, 2, 1, 1);
+        helper.setBlock(3, 1, 1, ModBlocks.GAS_TANK.get());
+        GasTankBlockEntity source = helper.getBlockEntity(new BlockPos(1, 1, 1));
+        GasTankBlockEntity target = helper.getBlockEntity(new BlockPos(3, 1, 1));
+        fillGas(source, ModFluids.NITROGEN_GAS.get(), 1000);
+        BlockPos pipe = helper.absolutePos(new BlockPos(2, 1, 1));
+        GasNetwork.tickPipe(helper.getLevel(), pipe);
+        if (!(helper.getLevel().getBlockState(pipe).getBlock() instanceof GasPipeBlock))
+            throw new GameTestAssertException("A creative gas source burst its pipe");
+        if (target.getGasHandler().getGasAmountMb() <= 0)
+            throw new GameTestAssertException("The creative gas source did not feed the pipe");
         helper.succeed();
     }
 

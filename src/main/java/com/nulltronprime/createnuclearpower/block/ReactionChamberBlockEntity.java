@@ -8,6 +8,8 @@ import com.nulltronprime.createnuclearpower.CNPConfig;
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
 import com.nulltronprime.createnuclearpower.gas.VesselBurst;
+import com.nulltronprime.createnuclearpower.gas.FluidThermal;
+import com.nulltronprime.createnuclearpower.phase.PhaseTable;
 import com.nulltronprime.createnuclearpower.heat.HeatVessel;
 import com.nulltronprime.createnuclearpower.heat.VesselHeat;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
@@ -24,6 +26,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtUtils;
@@ -76,13 +79,15 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     private static final int MAX_WIDTH = 5;
     private static final int MAX_HEIGHT = 5;
 
-    private final VesselHeat heat = new VesselHeat(this::onHeatChanged, this::getContentsCapacity);
+    private final VesselHeat heat = new VesselHeat(this::onHeatChanged, this::getContentsCapacity,
+            this::getThermalConductivityFactor);
     private final VesselBurst burst = new VesselBurst(this::sendData);
     private final FluidStack[] gasContents = new FluidStack[MAX_GAS_TYPES];
     private final ItemStackHandler itemInventory = new ItemStackHandler(ITEM_SLOTS) {
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return slot < ITEM_INPUT_SLOTS && ReactionChamberRecipes.isItemInput(stack);
+            return slot < ITEM_INPUT_SLOTS
+                    && (ReactionChamberRecipes.isItemInput(stack) || PhaseTable.isSolidPhaseItem(stack));
         }
 
         @Override
@@ -207,6 +212,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         heat.lookForBurners(level, worldPosition, width, height);
         if (heat.tick(level.getGameTime(), worldPosition, width, height, gasContents))
             sendData();
+        updatePhaseTransitions();
+        updateSolidMelting();
         tickReactions();
         if (level.getGameTime() % 20L == 0L)
             refreshRates();
@@ -244,6 +251,90 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
         for (FluidStack fluid : gasContents)
             total += VesselHeat.capacityOf(fluid);
         return total;
+    }
+
+    private double getThermalConductivityFactor() {
+        double wall = Math.max(1, width * width * height) * VesselHeat.CAPACITY_PER_BLOCK;
+        double fixed = wall + getSolidItemCount() * VesselHeat.CAPACITY_PER_ITEM;
+        double weighted = fixed;
+        double liquid = 0.0;
+        for (FluidStack fluid : gasContents) {
+            double capacity = VesselHeat.capacityOf(fluid);
+            if (capacity <= 0.0)
+                continue;
+            liquid += capacity;
+            weighted += capacity * FluidThermal.relativeThermalConductivity(fluid);
+        }
+        double total = fixed + liquid;
+        return total > 0.0 ? weighted / total : 1.0;
+    }
+
+    private void updatePhaseTransitions() {
+        boolean changed = false;
+        for (int i = 0; i < gasContents.length; i++) {
+            FluidStack current = gasContents[i];
+            if (current.isEmpty())
+                continue;
+            boolean gas = isGas(current);
+            double temperature = gas ? GasThermal.getTemperatureK(current) : heat.getKelvin();
+            if (!gas)
+                GasThermal.setTemperatureK(current, temperature);
+            if (!gas) {
+                var freeze = PhaseTable.freezing(current, temperature);
+                if (freeze.isPresent() && current.getAmount() >= 1000) {
+                    int items = current.getAmount() / 1000;
+                    Block.popResource(level, worldPosition, new ItemStack(freeze.get().solid(), items));
+                    current.shrink(items * 1000);
+                    if (current.isEmpty())
+                        gasContents[i] = FluidStack.EMPTY;
+                    changed = true;
+                    if (current.isEmpty())
+                        continue;
+                }
+            }
+            var target = PhaseTable.transition(current, temperature, getPressure());
+            if (target.isEmpty() || target.get() == current.getFluid())
+                continue;
+            FluidStack replacement = GasThermal.withTemperature(
+                    new FluidStack(target.get(), current.getAmount()), temperature);
+            if (gas && !isGas(replacement)
+                    && getFluidCapacityMb() - getTotalLiquidMb() < current.getAmount())
+                continue;
+            gasContents[i] = FluidStack.EMPTY;
+            if (addGas(gasContents, replacement))
+                changed = true;
+            else
+                gasContents[i] = current;
+        }
+        if (changed)
+            onGasChanged();
+        for (FluidStack fluid : gasContents) {
+            if (!fluid.isEmpty() && !isGas(fluid))
+                GasThermal.setTemperatureK(fluid, heat.getKelvin());
+        }
+    }
+
+    private void updateSolidMelting() {
+        for (int i = 0; i < ITEM_SLOTS; i++) {
+            ItemStack stack = itemInventory.getStackInSlot(i);
+            var melt = PhaseTable.melting(stack, heat.getKelvin());
+            if (melt.isEmpty())
+                continue;
+            FluidStack request = GasThermal.withTemperature(
+                    new FluidStack(BuiltInRegistries.FLUID.get(melt.get().liquid()), stack.getCount() * 1000),
+                    heat.getKelvin());
+            int accepted = gasHandler.fill(request, FluidAction.SIMULATE);
+            int items = Math.min(stack.getCount(), accepted / 1000);
+            if (items <= 0)
+                continue;
+            FluidStack converted = GasThermal.withTemperature(
+                    new FluidStack(BuiltInRegistries.FLUID.get(melt.get().liquid()), items * 1000), heat.getKelvin());
+            int melted = gasHandler.fill(converted, FluidAction.EXECUTE) / 1000;
+            if (melted <= 0)
+                continue;
+            stack.shrink(melted);
+            itemInventory.setStackInSlot(i, stack.isEmpty() ? ItemStack.EMPTY : stack);
+        }
     }
 
     public void shareHeat() {
@@ -1208,6 +1299,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                 return FluidStack.EMPTY;
             FluidStack result = gasContents[i].copy();
             result.setAmount(drained);
+            if (!isGas(result))
+                GasThermal.setTemperatureK(result, heat.getKelvin());
             if (action.execute()) {
                 gasContents[i].shrink(drained);
                 if (gasContents[i].isEmpty())
@@ -1228,6 +1321,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             int drained = Math.min(maxDrain, gasContents[i].getAmount());
             FluidStack result = gasContents[i].copy();
             result.setAmount(drained);
+            if (!isGas(result))
+                GasThermal.setTemperatureK(result, heat.getKelvin());
             if (action.execute()) {
                 gasContents[i].shrink(drained);
                 if (gasContents[i].isEmpty())

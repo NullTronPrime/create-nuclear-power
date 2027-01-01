@@ -1,6 +1,7 @@
 package com.nulltronprime.createnuclearpower.registry;
 
 import com.nulltronprime.createnuclearpower.CreateNuclearPower;
+import com.nulltronprime.createnuclearpower.phase.PhaseTable;
 import net.minecraft.world.item.Item;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -131,6 +132,11 @@ public class ModFluids {
                 () -> new BaseFlowingFluid.Flowing(distilledProperties));
         DISTILLED_WATER = distilledSource[0];
         DISTILLED_WATER_FLOWING = distilledFlowing[0];
+
+        for (String name : PhaseTable.NEW_LIQUIDS)
+            registerFluid(name, () -> ModFluidTypes.phase(name).get());
+        for (String name : PhaseTable.NEW_GASES)
+            registerFluid(name, () -> ModFluidTypes.phase(name).get());
     }
 
     private static DeferredHolder<Fluid, BaseFlowingFluid> registerFluid(
@@ -142,17 +148,24 @@ public class ModFluids {
 
     private static DeferredHolder<Fluid, BaseFlowingFluid> registerFluid(
             String name,
+            Supplier<? extends FluidType> type) {
+        return registerFluid(name, type, null, null);
+    }
+
+    private static DeferredHolder<Fluid, BaseFlowingFluid> registerFluid(
+            String name,
             Supplier<? extends FluidType> type,
             Supplier<? extends Item> bucket,
             Supplier<? extends LiquidBlock> block) {
         DeferredHolder<Fluid, BaseFlowingFluid>[] ref = new DeferredHolder[1];
         ref[0] = FLUIDS.register(name, () -> {
             BaseFlowingFluid.Properties properties = new BaseFlowingFluid.Properties(type, ref[0], ref[0])
-                        .bucket(bucket)
                         .tickRate(5)
                         .slopeFindDistance(0)
                         .levelDecreasePerBlock(0)
                         .explosionResistance(0);
+            if (bucket != null)
+                properties.bucket(bucket);
             if (block != null)
                 properties.block(block);
             return new BaseFlowingFluid.Source(properties);
