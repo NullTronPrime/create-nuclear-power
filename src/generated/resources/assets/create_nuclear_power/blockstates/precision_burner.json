@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "lit=false": {
+      "model": "create_nuclear_power:block/precision_burner"
+    },
+    "lit=true": {
+      "model": "create_nuclear_power:block/precision_burner_lit"
+    }
+  }
+}

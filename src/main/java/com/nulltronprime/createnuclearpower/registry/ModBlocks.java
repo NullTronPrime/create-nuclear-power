@@ -11,6 +11,8 @@ import com.nulltronprime.createnuclearpower.block.AndesiteCentrifugeBlock;
 import com.nulltronprime.createnuclearpower.block.GasTankBlock;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlock;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlock;
+import com.nulltronprime.createnuclearpower.block.PrecisionBurnerBlock;
+import com.nulltronprime.createnuclearpower.block.ReliefValveBlock;
 import com.nulltronprime.createnuclearpower.block.TestHeaterBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
@@ -121,6 +123,28 @@ public class ModBlocks {
                             .mapColor(MapColor.METAL)
                             .strength(2.0f, 6.0f)
                             .sound(SoundType.METAL)
+            )
+    );
+
+    public static final DeferredBlock<PrecisionBurnerBlock> PRECISION_BURNER = BLOCKS.register(
+            "precision_burner",
+            () -> new PrecisionBurnerBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(3.5f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .lightLevel(state -> state.getValue(PrecisionBurnerBlock.LIT) ? 13 : 0)
+            )
+    );
+
+    public static final DeferredBlock<ReliefValveBlock> RELIEF_VALVE = BLOCKS.register(
+            "relief_valve",
+            () -> new ReliefValveBlock(
+                    BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.METAL)
+                            .strength(3.0f, 6.0f)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()
             )
     );
 

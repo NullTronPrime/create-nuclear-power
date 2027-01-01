@@ -38,6 +38,7 @@ public final class GasNetwork {
     public static final float PUMP_DM3_PER_RPM_PER_INTERVAL = 0.1f;
     public static final float PUMP_HEAD_KPA_PER_RPM = 0.1f;
     private static final float EPSILON = 1.0e-5f;
+    private static final int RELEASE_PASSES = 4;
     private static final Map<Level, Map<BlockPos, Network>> CACHE = new WeakHashMap<>();
 
     private GasNetwork() {
@@ -112,8 +113,6 @@ public final class GasNetwork {
     private static int transfer(Endpoint source, Endpoint target, int maxMb) {
         if (maxMb <= 0 || source.pressure() <= target.pressure() + EPSILON)
             return 0;
-        float sourceVolume = Math.max(1.0e-6f, source.volume());
-        float targetVolume = Math.max(1.0e-6f, target.volume());
         List<FluidStack> gases = new ArrayList<>(source.gases());
         gases.sort(Comparator.<FluidStack>comparingDouble(GasThermal::effectiveAmountMb).reversed());
 
@@ -124,31 +123,113 @@ public final class GasNetwork {
         for (FluidStack gas : gases) {
             if (budget <= 0 || sourcePressure <= targetPressure + EPSILON)
                 break;
-            if (!target.canReceive(gas))
-                continue;
-            double sourceEffective = GasThermal.effectiveAmountMb(gas);
-            double targetEffective = effectiveAmountOf(target, gas);
-            if (sourceEffective / sourceVolume <= targetEffective / targetVolume + 1.0e-9)
-                continue;
-            double equilibrium = (sourceEffective * targetVolume - targetEffective * sourceVolume)
-                    / ((double) sourceVolume + targetVolume) / GasThermal.expansion(gas) + 1.0e-6;
-            int amount = (int) Math.min(Math.min(equilibrium, budget), gas.getAmount());
-            if (amount <= 0)
-                continue;
-            FluidStack request = gas.copy();
-            request.setAmount(amount);
-            int accepted = target.receive(request, amount);
+            int accepted = transferGas(source, target, gas, budget);
             if (accepted <= 0)
                 continue;
-            FluidStack drained = source.drain(request, accepted);
-            if (drained.getAmount() < accepted)
-                target.drain(request, accepted - drained.getAmount());
             budget -= accepted;
             total += accepted;
             sourcePressure = source.pressure();
             targetPressure = target.pressure();
         }
         return total;
+    }
+
+    private static int transferGas(Endpoint source, Endpoint target, FluidStack gas, int maxMb) {
+        if (!target.canReceive(gas))
+            return 0;
+        float sourceVolume = Math.max(1.0e-6f, source.volume());
+        float targetVolume = Math.max(1.0e-6f, target.volume());
+        double sourceEffective = GasThermal.effectiveAmountMb(gas);
+        double targetEffective = effectiveAmountOf(target, gas);
+        if (sourceEffective / sourceVolume <= targetEffective / targetVolume + 1.0e-9)
+            return 0;
+        double equilibrium = (sourceEffective * targetVolume - targetEffective * sourceVolume)
+                / ((double) sourceVolume + targetVolume) / GasThermal.expansion(gas) + 1.0e-6;
+        int amount = (int) Math.min(Math.min(equilibrium, maxMb), gas.getAmount());
+        if (amount <= 0)
+            return 0;
+        FluidStack request = gas.copy();
+        request.setAmount(amount);
+        int accepted = target.receive(request, amount);
+        if (accepted <= 0)
+            return 0;
+        FluidStack drained = source.drain(request, accepted);
+        if (drained.getAmount() < accepted)
+            target.drain(request, accepted - drained.getAmount());
+        return accepted;
+    }
+
+    public static int relieve(Level level, BlockPos valve, Direction outlet, double openingPressure) {
+        BlockPos inlet = valve.relative(outlet.getOpposite());
+        if (isPipe(level, inlet) && !isPipeOpen(level, inlet, outlet))
+            return 0;
+        List<Endpoint> sources = endpointsAt(level, inlet, outlet);
+        if (sources.stream().noneMatch(source -> isAbove(source, openingPressure)))
+            return 0;
+        BlockPos drain = valve.relative(outlet);
+        boolean piped = isPipeOpen(level, drain, outlet.getOpposite());
+        List<Endpoint> targets = new ArrayList<>(piped ? endpointsAt(level, drain, outlet.getOpposite()) : List.of());
+        targets.removeIf(target -> sources.stream().anyMatch(source -> source.key().equals(target.key())));
+        targets.sort(Comparator.comparingDouble(Endpoint::pressure));
+        int lost = 0;
+        for (Endpoint source : sources) {
+            if (!isAbove(source, openingPressure))
+                continue;
+            if (!piped)
+                lost += release(source, openingPressure);
+            for (Endpoint target : targets) {
+                for (int pass = 0; pass < RELEASE_PASSES; pass++) {
+                    if (release(source, target, openingPressure) == 0)
+                        break;
+                }
+            }
+        }
+        return lost;
+    }
+
+    private static boolean isAbove(Endpoint source, double pressure) {
+        return source.kind != Kind.CREATIVE_TANK && source.pressure() > pressure;
+    }
+
+    private static boolean isPipe(Level level, BlockPos pos) {
+        return level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof GasPipeBlock;
+    }
+
+    private static boolean isPipeOpen(Level level, BlockPos pos, Direction side) {
+        return isPipe(level, pos) && FluidPipeBlock.isOpenAt(level.getBlockState(pos), side);
+    }
+
+    private static double excessMb(Endpoint source, double pressure) {
+        return Math.max(0.0, (source.pressure() - pressure) * source.volume() * 1000.0);
+    }
+
+    private static int release(Endpoint source, Endpoint target, double pressure) {
+        int moved = 0;
+        for (FluidStack gas : source.gases()) {
+            double excess = excessMb(source, pressure);
+            if (excess <= 0.0 || source.pressure() <= target.pressure() + EPSILON)
+                break;
+            moved += transferGas(source, target, gas, ceil(excess / GasThermal.expansion(gas)));
+        }
+        return moved;
+    }
+
+    private static int release(Endpoint source, double pressure) {
+        int lost = 0;
+        for (int pass = 0; pass < RELEASE_PASSES && source.pressure() > pressure; pass++) {
+            List<FluidStack> gases = source.gases();
+            double held = 0.0;
+            for (FluidStack gas : gases)
+                held += GasThermal.effectiveAmountMb(gas);
+            double share = Math.min(1.0, excessMb(source, pressure) / held);
+            for (FluidStack gas : gases)
+                lost += source.drain(gas, Math.min(gas.getAmount(), ceil(gas.getAmount() * share))).getAmount();
+        }
+        return lost;
+    }
+
+    private static int ceil(double mb) {
+        return (int) Math.min(Integer.MAX_VALUE, Math.ceil(mb));
     }
 
     private static int pumpTransfer(Endpoint source, Endpoint target, int maxMb, float head) {

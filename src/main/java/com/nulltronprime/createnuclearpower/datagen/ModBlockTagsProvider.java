@@ -35,6 +35,8 @@ public class ModBlockTagsProvider extends BlockTagsProvider {
                 .add(ModBlocks.CREATIVE_GAS_TANK.get())
                 .add(ModBlocks.REACTION_CHAMBER.get())
                 .add(ModBlocks.TEST_HEATER.get())
+                .add(ModBlocks.PRECISION_BURNER.get())
+                .add(ModBlocks.RELIEF_VALVE.get())
                 .add(ModBlocks.CENTRIFUGE_BASE.get())
                 .add(ModBlocks.CENTRIFUGE_CYLINDER.get())
                 .add(ModBlocks.CENTRIFUGE_MANIFOLD.get());

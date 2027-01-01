@@ -44,6 +44,8 @@ public class ModLootTableProvider extends LootTableProvider {
             dropSelf(ModBlocks.CREATIVE_GAS_TANK.get());
             dropSelf(ModBlocks.REACTION_CHAMBER.get());
             dropSelf(ModBlocks.TEST_HEATER.get());
+            dropSelf(ModBlocks.PRECISION_BURNER.get());
+            dropSelf(ModBlocks.RELIEF_VALVE.get());
             dropSelf(ModBlocks.CENTRIFUGE_BASE.get());
             dropSelf(ModBlocks.CENTRIFUGE_CYLINDER.get());
             dropSelf(ModBlocks.CENTRIFUGE_MANIFOLD.get());
@@ -61,6 +63,8 @@ public class ModLootTableProvider extends LootTableProvider {
                     ModBlocks.CREATIVE_GAS_TANK.get(),
                     ModBlocks.REACTION_CHAMBER.get(),
                     ModBlocks.TEST_HEATER.get(),
+                    ModBlocks.PRECISION_BURNER.get(),
+                    ModBlocks.RELIEF_VALVE.get(),
                     ModBlocks.CENTRIFUGE_BASE.get(),
                     ModBlocks.CENTRIFUGE_CYLINDER.get(),
                     ModBlocks.CENTRIFUGE_MANIFOLD.get()

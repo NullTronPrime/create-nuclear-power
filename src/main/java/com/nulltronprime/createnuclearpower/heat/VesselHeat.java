@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
+import java.util.List;
 import java.util.function.DoubleSupplier;
 
 public class VesselHeat {
@@ -43,6 +44,7 @@ public class VesselHeat {
     private boolean held;
     private double gasDrift;
     private BurnerHeat burners;
+    private List<HeatSource> sources = List.of();
 
     public VesselHeat(Runnable onChange, DoubleSupplier contentsNow) {
         this.onChange = onChange;
@@ -76,8 +78,10 @@ public class VesselHeat {
     public void lookForBurners(Level level, BlockPos pos, int width, int height) {
         long time = level.getGameTime() + pos.hashCode();
         if (Math.floorMod(time, INTERVAL) == 0
-                && (burners == null || Math.floorMod(time, BURNER_SCAN_INTERVAL) == 0))
+                && (burners == null || Math.floorMod(time, BURNER_SCAN_INTERVAL) == 0)) {
             burners = BurnerHeat.find(level, pos, width, height);
+            sources = HeatSource.findBelow(level, pos, width);
+        }
     }
 
     public void addHeat(double heat) {
@@ -179,19 +183,28 @@ public class VesselHeat {
     private void loseAndGain(int width, int height) {
         double next = kelvin;
         if (kelvin != AMBIENT_K) {
-            int faces = 2 * width * width + 4 * width * height;
+            int faces = 2 * width * width + 4 * width * height - countSources();
             double left = (kelvin - AMBIENT_K) * Math.exp(-LOSS_PER_FACE * faces * INTERVAL / getCapacity());
             next = Math.abs(left) < SETTLED_K ? AMBIENT_K : AMBIENT_K + left;
         }
         if (burners != null)
             next = burners.warm(next, getCapacity(), INTERVAL);
-        setKelvin(next);
+        setKelvin(HeatSource.warm(sources, next, getCapacity(), INTERVAL));
+    }
+
+    private int countSources() {
+        int count = 0;
+        for (HeatSource source : sources) {
+            if (!source.isRemoved())
+                count++;
+        }
+        return count;
     }
 
     public boolean tick(long gameTime, BlockPos pos, int width, int height, FluidStack... gases) {
         if (Math.floorMod(gameTime + pos.hashCode(), INTERVAL) != 0)
             return false;
-        boolean burning = burners != null && burners.isActive();
+        boolean burning = burners != null && burners.isActive() || HeatSource.anyHotter(sources, kelvin);
         if (kelvin == AMBIENT_K && sentKelvin == AMBIENT_K && gasDrift == 0.0 && !burning && !anyWarmGas(gases))
             return false;
         exchange(gases);

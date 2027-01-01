@@ -4,7 +4,9 @@ import com.nulltronprime.createnuclearpower.block.CentrifugeCylinderBlockEntity;
 import com.nulltronprime.createnuclearpower.block.CentrifugeManifoldBlockEntity;
 import com.nulltronprime.createnuclearpower.block.CreativeGasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
+import com.nulltronprime.createnuclearpower.block.PrecisionBurnerBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
+import com.nulltronprime.createnuclearpower.block.ReliefValveBlockEntity;
 import com.nulltronprime.createnuclearpower.client.CNPClient;
 import com.nulltronprime.createnuclearpower.client.CNPModels;
 import com.nulltronprime.createnuclearpower.client.CentrifugeBaseRenderer;
@@ -112,6 +114,8 @@ public class CreateNuclearPower {
         ReactionChamberBlockEntity.registerCapabilities(event);
         CentrifugeCylinderBlockEntity.registerCapabilities(event);
         CentrifugeManifoldBlockEntity.registerCapabilities(event);
+        PrecisionBurnerBlockEntity.registerCapabilities(event);
+        ReliefValveBlockEntity.registerCapabilities(event);
         GasBucketItem.registerCapabilities(event);
     }
 }

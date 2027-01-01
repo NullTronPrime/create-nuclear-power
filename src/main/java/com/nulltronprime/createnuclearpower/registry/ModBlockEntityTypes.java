@@ -10,6 +10,8 @@ import com.nulltronprime.createnuclearpower.block.AndesiteCentrifugeBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasTankBlockEntity;
 import com.nulltronprime.createnuclearpower.block.GasPumpBlockEntity;
 import com.nulltronprime.createnuclearpower.block.ReactionChamberBlockEntity;
+import com.nulltronprime.createnuclearpower.block.PrecisionBurnerBlockEntity;
+import com.nulltronprime.createnuclearpower.block.ReliefValveBlockEntity;
 import com.nulltronprime.createnuclearpower.block.TestHeaterBlockEntity;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -56,6 +58,16 @@ public class ModBlockEntityTypes {
             BLOCK_ENTITY_TYPES.register("test_heater",
                     () -> BlockEntityType.Builder.of(TestHeaterBlockEntity::new,
                             ModBlocks.TEST_HEATER.get()).build(null));
+
+    public static final Supplier<BlockEntityType<PrecisionBurnerBlockEntity>> PRECISION_BURNER =
+            BLOCK_ENTITY_TYPES.register("precision_burner",
+                    () -> BlockEntityType.Builder.of(PrecisionBurnerBlockEntity::new,
+                            ModBlocks.PRECISION_BURNER.get()).build(null));
+
+    public static final Supplier<BlockEntityType<ReliefValveBlockEntity>> RELIEF_VALVE =
+            BLOCK_ENTITY_TYPES.register("relief_valve",
+                    () -> BlockEntityType.Builder.of(ReliefValveBlockEntity::new,
+                            ModBlocks.RELIEF_VALVE.get()).build(null));
 
     public static final Supplier<BlockEntityType<CentrifugeBaseBlockEntity>> CENTRIFUGE_BASE =
             BLOCK_ENTITY_TYPES.register("centrifuge_base",

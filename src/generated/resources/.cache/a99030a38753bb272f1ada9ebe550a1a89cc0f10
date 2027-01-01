@@ -1,3 +1,6 @@
-// 1.21.1	2026-06-22T00:48:44.9028759	Tags for minecraft:item mod id create_nuclear_power
+// 1.21.1	2027-01-01T14:13:29.1003751	Tags for minecraft:item mod id create_nuclear_power
+582d1a115e50d3b58816cca3f519cda8bbb9223f data/create_nuclear_power/tags/item/burner_fuel/blaze.json
+123c2db9667d3db9f39734f38f26bcfc36c04117 data/create_nuclear_power/tags/item/burner_fuel/coal.json
+f15373498edb65efe2ef12a1ef34f7bd6b3a3020 data/create_nuclear_power/tags/item/burner_fuel/wood.json
 b51b8f14f2cb01f6b75402e9574d1bd94942837a data/c/tags/item/gems.json
 6a4ee7a8d34851cf9d2542e78cfa6473d086c9ef data/c/tags/item/raw_materials.json

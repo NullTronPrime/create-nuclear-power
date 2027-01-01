@@ -27,6 +27,12 @@ public class ModItems {
     public static final DeferredItem<BlockItem> TEST_HEATER_ITEM =
             ITEMS.registerSimpleBlockItem("test_heater", ModBlocks.TEST_HEATER);
 
+    public static final DeferredItem<BlockItem> PRECISION_BURNER_ITEM =
+            ITEMS.registerSimpleBlockItem("precision_burner", ModBlocks.PRECISION_BURNER);
+
+    public static final DeferredItem<BlockItem> RELIEF_VALVE_ITEM =
+            ITEMS.registerSimpleBlockItem("relief_valve", ModBlocks.RELIEF_VALVE);
+
     public static final DeferredItem<Item> EXAMPLE_GEM = ITEMS.registerSimpleItem(
             "example_gem",
             new Item.Properties()

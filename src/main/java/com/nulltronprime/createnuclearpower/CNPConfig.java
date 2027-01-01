@@ -42,6 +42,7 @@ public class CNPConfig {
 
         public final ModConfigSpec.DoubleValue activationEnergyScale;
         public final ModConfigSpec.DoubleValue reactionHeatPerKj;
+        public final ModConfigSpec.IntValue burnerCelsiusWithoutFan;
 
         Server(ModConfigSpec.Builder builder) {
             builder.push("reactions");
@@ -53,6 +54,12 @@ public class CNPConfig {
             reactionHeatPerKj = builder
                     .comment("Heat units a reaction gives off or takes in for each kJ of its reaction heat. 0 turns it off (default: 1)")
                     .defineInRange("reactionHeatPerKj", 1.0, 0.0, 1000.0);
+
+            builder.pop().push("heating");
+
+            burnerCelsiusWithoutFan = builder
+                    .comment("Hottest temperature in Celsius a precision burner reaches without a fan blowing at it (default: 800)")
+                    .defineInRange("burnerCelsiusWithoutFan", 800, 50, 1400);
 
             builder.pop();
         }

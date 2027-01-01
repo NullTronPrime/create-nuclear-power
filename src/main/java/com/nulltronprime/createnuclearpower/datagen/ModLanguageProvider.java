@@ -25,6 +25,8 @@ public class ModLanguageProvider extends LanguageProvider {
         addBlock(ModBlocks.CREATIVE_GAS_TANK, "Creative Gas Tank");
         addBlock(ModBlocks.REACTION_CHAMBER, "Reaction Chamber");
         addBlock(ModBlocks.TEST_HEATER, "Test Heater");
+        addBlock(ModBlocks.PRECISION_BURNER, "Precision Burner");
+        addBlock(ModBlocks.RELIEF_VALVE, "Relief Valve");
         addBlock(ModBlocks.DISTILLED_WATER, "Distilled Water");
         addBlock(ModBlocks.CENTRIFUGE_BASE, "Centrifuge Base");
         addBlock(ModBlocks.CENTRIFUGE_CYLINDER, "Centrifuge Cylinder");
@@ -37,6 +39,18 @@ public class ModLanguageProvider extends LanguageProvider {
         add("create_nuclear_power.temperature", "Vessel temperature: %s \u00B0C");
         add("create_nuclear_power.gas_temperature", "Gas temperature: %s \u00B0C");
         add("create_nuclear_power.test_heater.temperature", "Temperature in \u00B0C");
+        add("create_nuclear_power.overpressure", "Overpressure, about to burst!");
+        add("create_nuclear_power.precision_burner.setting", "Target temperature");
+        add("create_nuclear_power.precision_burner.celsius", "\u00B0C");
+        add("create_nuclear_power.precision_burner.target", "Target: %s \u00B0C");
+        add("create_nuclear_power.precision_burner.fuel", "Fuel: %s x %s");
+        add("create_nuclear_power.precision_burner.no_fuel", "No fuel");
+        add("create_nuclear_power.precision_burner.last_fuel", "Burning its last fuel");
+        add("create_nuclear_power.precision_burner.powered", "Turned off by redstone");
+        add("create_nuclear_power.precision_burner.fuel_limit", "This fuel reaches %s \u00B0C at most");
+        add("create_nuclear_power.precision_burner.needs_fan", "Needs a fan above %s \u00B0C");
+        add("create_nuclear_power.relief_valve.setting", "Opening pressure");
+        add("create_nuclear_power.relief_valve.opens", "Opens at %s kPa");
         add("create_nuclear_power.gas_tank_tooltip.empty", "Empty");
         add("create_nuclear_power.gas_tank_tooltip.gas", "Gas");
         add("create_nuclear_power.reaction_chamber", "Reaction Chamber");

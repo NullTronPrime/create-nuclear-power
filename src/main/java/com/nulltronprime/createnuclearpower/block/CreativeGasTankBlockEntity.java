@@ -47,11 +47,6 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
             public float getPressure() {
                 return Float.MAX_VALUE;
             }
-
-            @Override
-            public boolean tickRupture(Level level, BlockPos controllerPos, int width, int height) {
-                return false;
-            }
         };
     }
 
@@ -82,6 +77,10 @@ public class CreativeGasTankBlockEntity extends GasTankBlockEntity {
         }, () -> 0.0) {
             @Override
             public void setKelvin(double value) {
+            }
+
+            @Override
+            public void lookForBurners(Level level, BlockPos pos, int width, int height) {
             }
         };
     }

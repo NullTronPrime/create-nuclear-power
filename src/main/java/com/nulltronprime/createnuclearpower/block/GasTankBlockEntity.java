@@ -3,6 +3,7 @@ package com.nulltronprime.createnuclearpower.block;
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.gas.GasPressureHandler;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
+import com.nulltronprime.createnuclearpower.gas.VesselBurst;
 import com.nulltronprime.createnuclearpower.heat.HeatVessel;
 import com.nulltronprime.createnuclearpower.heat.VesselHeat;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
@@ -38,6 +39,7 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
 
     protected GasPressureHandler gasHandler;
     private final VesselHeat heat = createHeat();
+    private final VesselBurst burst = new VesselBurst(this::sendData);
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(
@@ -154,6 +156,10 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
         return new JoiningTank();
     }
 
+    public boolean isBurstWarning() {
+        return getControllerBE() instanceof GasTankBlockEntity tank && tank.burst.isWarning();
+    }
+
     public boolean isHoldingGas() {
         return getGasHandler().isHoldingGas();
     }
@@ -165,17 +171,29 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
     @Override
     public void tick() {
         super.tick();
-        GasPressureHandler gh = getGasHandler();
-        if (gh.isHoldingGas() && isController()) {
-            if (gh.tickRupture(level, worldPosition, getWidth(), getHeight())) {
-                tankInventory.setFluid(FluidStack.EMPTY);
-            }
+        if (!isController()) {
+            burst.reset();
+            return;
         }
-        if (!level.isClientSide && isController()) {
+        if (level.isClientSide) {
+            burst.tickEffects(level, worldPosition, width, height);
+            return;
+        }
+        if (burst.tick(level, worldPosition, gasHandler.getPressure(), gasHandler.getMaxPressure()))
+            burst();
+        if (!isRemoved() && isController()) {
             heat.lookForBurners(level, worldPosition, width, height);
             if (heat.tick(level.getGameTime(), worldPosition, width, height, tankInventory.getFluid()))
                 sendData();
         }
+    }
+
+    private void burst() {
+        int gasMb = gasHandler.getGasAmountMb();
+        tankInventory.setFluid(FluidStack.EMPTY);
+        burst.reset();
+        onFluidStackChanged(FluidStack.EMPTY);
+        VesselBurst.explode(level, worldPosition, width, height, gasMb);
     }
 
     @Override
@@ -298,6 +316,8 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
         }
         if (isController()) {
             heat.read(compound, getTotalTankSize());
+            if (clientPacket)
+                burst.readClient(compound);
             updateGasState();
         }
     }
@@ -308,6 +328,8 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
         if (isController()) {
             compound.put("GasHandler", getGasHandler().writeNBT(registries));
             heat.write(compound);
+            if (clientPacket)
+                burst.writeClient(compound);
         }
     }
 
@@ -348,6 +370,8 @@ public class GasTankBlockEntity extends FluidTankBlockEntity implements HeatVess
                 .append(Component.literal(GasPressure.formatPressureKpa(pressure) + " / "
                         + GasPressure.formatPressureKpa(maxP) + " kPa")
                         .withStyle(pressureColor)));
+        if (controllerBE.burst.isWarning())
+            tooltip.add(VesselBurst.tooltip());
         tooltip.add(VesselHeat.gasTooltip(fluidStack));
         tooltip.add(controllerBE.heat.tooltip());
         tooltip.add(Component.translatable("create_nuclear_power.gas_tank_tooltip.gas")

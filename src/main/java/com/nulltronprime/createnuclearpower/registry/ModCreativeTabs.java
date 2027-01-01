@@ -31,6 +31,8 @@ public class ModCreativeTabs {
                                 output.accept(ModItems.GAS_PUMP_ITEM.get());
                                 output.accept(ModItems.ANDESITE_CENTRIFUGE_ITEM.get());
                                 output.accept(ModItems.REACTION_CHAMBER_ITEM.get());
+                                output.accept(ModItems.PRECISION_BURNER_ITEM.get());
+                                output.accept(ModItems.RELIEF_VALVE_ITEM.get());
                                 output.accept(ModItems.TEST_HEATER_ITEM.get());
                                 output.accept(ModItems.CENTRIFUGE_BASE_ITEM.get());
                                 output.accept(ModItems.CENTRIFUGE_CYLINDER_ITEM.get());

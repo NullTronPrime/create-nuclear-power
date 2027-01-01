@@ -7,6 +7,7 @@ import com.nulltronprime.createnuclearpower.reaction.ReactionThermodynamics;
 import com.nulltronprime.createnuclearpower.CNPConfig;
 import com.nulltronprime.createnuclearpower.gas.GasPressure;
 import com.nulltronprime.createnuclearpower.gas.GasThermal;
+import com.nulltronprime.createnuclearpower.gas.VesselBurst;
 import com.nulltronprime.createnuclearpower.heat.HeatVessel;
 import com.nulltronprime.createnuclearpower.heat.VesselHeat;
 import com.nulltronprime.createnuclearpower.registry.ModBlockEntityTypes;
@@ -76,6 +77,7 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
     private static final int MAX_HEIGHT = 5;
 
     private final VesselHeat heat = new VesselHeat(this::onHeatChanged, this::getContentsCapacity);
+    private final VesselBurst burst = new VesselBurst(this::sendData);
     private final FluidStack[] gasContents = new FluidStack[MAX_GAS_TYPES];
     private final ItemStackHandler itemInventory = new ItemStackHandler(ITEM_SLOTS) {
         @Override
@@ -188,15 +190,42 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
 
         if (updateConnectivity)
             updateConnectivity();
-        if (level.isClientSide || !isController())
+        if (!isController()) {
+            burst.reset();
             return;
+        }
+        if (level.isClientSide) {
+            burst.tickEffects(level, worldPosition, width, height);
+            return;
+        }
 
+        if (burst.tick(level, worldPosition, getPressure(), getMaxPressure())) {
+            burst();
+            if (isRemoved() || !isController())
+                return;
+        }
         heat.lookForBurners(level, worldPosition, width, height);
         if (heat.tick(level.getGameTime(), worldPosition, width, height, gasContents))
             sendData();
         tickReactions();
         if (level.getGameTime() % 20L == 0L)
             refreshRates();
+    }
+
+    private void burst() {
+        int gasMb = getTotalGasMb();
+        for (int i = 0; i < gasContents.length; i++) {
+            if (isGas(gasContents[i]))
+                gasContents[i] = FluidStack.EMPTY;
+        }
+        burst.reset();
+        onGasChanged();
+        VesselBurst.explode(level, worldPosition, width, height, gasMb);
+    }
+
+    public boolean isBurstWarning() {
+        ReactionChamberBlockEntity controllerBE = getControllerBE();
+        return controllerBE != null && controllerBE.burst.isWarning();
     }
 
     private void onHeatChanged() {
@@ -479,6 +508,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
                         GasPressure.formatPressureKpa(controllerBE.getPressure()),
                         GasPressure.formatPressureKpa(controllerBE.getMaxPressure()))
                 .withStyle(ChatFormatting.GRAY));
+        if (controllerBE.burst.isWarning())
+            tooltip.add(VesselBurst.tooltip());
         tooltip.add(controllerBE.heat.tooltip());
         tooltip.add(Component.translatable("create_nuclear_power.reaction_chamber.volume",
                         String.format(Locale.ROOT, "%d", controllerBE.getVolumeDm3()))
@@ -1497,6 +1528,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             }
 
             heat.read(compound, width * width * height);
+            if (clientPacket)
+                burst.readClient(compound);
             readItems(compound, registries);
             readReactionProgress(compound);
             syncedRates = readRates(compound);
@@ -1541,6 +1574,8 @@ public class ReactionChamberBlockEntity extends SmartBlockEntity
             }
             compound.put("GasContents", gasList);
             heat.write(compound);
+            if (clientPacket)
+                burst.writeClient(compound);
             compound.putInt("GasFormat", GAS_FORMAT);
             compound.putInt("SolidsFormat", SOLIDS_FORMAT);
             writeSolidItems(compound, registries);

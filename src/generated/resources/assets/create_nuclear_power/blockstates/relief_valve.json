@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=down": {
+      "model": "create_nuclear_power:block/relief_valve",
+      "x": 180
+    },
+    "facing=east": {
+      "model": "create_nuclear_power:block/relief_valve",
+      "x": 90,
+      "y": 90
+    },
+    "facing=north": {
+      "model": "create_nuclear_power:block/relief_valve",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "create_nuclear_power:block/relief_valve",
+      "x": 90,
+      "y": 180
+    },
+    "facing=up": {
+      "model": "create_nuclear_power:block/relief_valve"
+    },
+    "facing=west": {
+      "model": "create_nuclear_power:block/relief_valve",
+      "x": 90,
+      "y": 270
+    }
+  }
+}
